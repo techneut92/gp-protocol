@@ -156,8 +156,14 @@ fn render_snapshot() -> String {
       )))),
     ),
     (
-      "WsEvent::VpnState(Disconnected)",
-      json(&WsEvent::VpnState(VpnState::Disconnected)),
+      "WsEvent::VpnState(Disconnected/User)",
+      json(&WsEvent::VpnState(VpnState::disconnected())),
+    ),
+    (
+      "WsEvent::VpnState(Disconnected/SmartCardUnavailable)",
+      json(&WsEvent::VpnState(VpnState::Disconnected(
+        DisconnectReason::SmartCardUnavailable,
+      ))),
     ),
     ("WsEvent::ActiveGui", json(&WsEvent::ActiveGui)),
     ("WsEvent::ResumeConnection", json(&WsEvent::ResumeConnection)),
