@@ -13,7 +13,11 @@ use crate::session::SessionInfo;
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub enum VpnState {
-  Disconnected,
+  /// No tunnel. Carries *why* the last session ended so the GUI can explain an
+  /// abnormal drop instead of silently returning to idle (GPS-2). A clean or
+  /// user-initiated stop uses [`DisconnectReason::User`]. Wire-protocol v5
+  /// changed this from a unit variant to a payload-carrying one.
+  Disconnected(DisconnectReason),
   Connecting(Box<ConnectInfo>),
   Connected(Box<ConnectedInfo>),
   /// The tunnel dropped (resume from sleep, network change, DPD failure) and
@@ -24,23 +28,28 @@ pub enum VpnState {
   /// The gateway issued an interactive MFA / one-time-code challenge mid-connect
   /// (RSA SecurID, TOTP, SMS). The GUI prompts for the code and answers via the
   /// transport's `submit_mfa` method; the backend then resubmits the gateway
-  /// login and continues. Wire-protocol v6 addition.
+  /// login and continues. Wire-protocol v4 addition.
   MfaChallenge(Box<MfaChallengeInfo>),
   /// Portal mode returned more than one gateway and the client should choose.
   /// Same shape as `Connecting`: `gateway` is the region-preferred pick (the
   /// GUI pre-selects it), `gateways` the full portal list. The GUI answers via
   /// the transport's `select_gateway` method with the chosen gateway's address;
-  /// the backend then logs into that gateway and continues. Ships within the
-  /// current (pre-release) protocol range.
+  /// the backend then logs into that gateway and continues. Wire-protocol v4
+  /// addition.
   GatewaySelect(Box<ConnectInfo>),
   Disconnecting,
 }
 
 impl VpnState {
+  /// The idle state after a clean or user-initiated stop.
+  pub fn disconnected() -> Self {
+    VpnState::Disconnected(DisconnectReason::User)
+  }
+
   /// Short human label for the current state (used by the GUI tray/status).
   pub fn label(&self) -> &'static str {
     match self {
-      VpnState::Disconnected => "Disconnected",
+      VpnState::Disconnected(_) => "Disconnected",
       VpnState::Connecting(_) => "Connecting…",
       VpnState::Connected(_) => "Connected",
       VpnState::Reconnecting(_) => "Reconnecting…",
@@ -49,6 +58,25 @@ impl VpnState {
       VpnState::Disconnecting => "Disconnecting…",
     }
   }
+}
+
+/// Why the tunnel is in [`VpnState::Disconnected`]. Lets the GUI explain an
+/// abnormal drop instead of silently returning to idle (GPS-2). Wire-protocol
+/// v5 addition; serialized as a lower-camelCase string (e.g. `"user"`,
+/// `"smartCardUnavailable"`).
+#[derive(Debug, Serialize, Deserialize, Type, Clone, Copy, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum DisconnectReason {
+  /// A clean, user-initiated, or otherwise unclassified stop — the default and
+  /// the overwhelmingly common case. The GUI shows no error for this.
+  #[default]
+  User,
+  /// The smart card / PKCS#11 token was removed or became unreadable while the
+  /// tunnel was up, so the session could not be maintained (typically the
+  /// portal logs the session out at the next hourly HIP recheck, which fails
+  /// the client-certificate lookup). The GUI prompts the user to re-insert the
+  /// card and reconnect. GPS-2.
+  SmartCardUnavailable,
 }
 
 /// An interactive MFA/token challenge the gateway issued mid-connect. Only the
@@ -181,5 +209,30 @@ mod tests {
 
     assert_eq!(value["connected"]["sessionInfo"]["lifetimeSecs"], 43_200);
     assert_eq!(value["connected"]["sessionInfo"]["allowExtendSession"], true);
+  }
+
+  #[test]
+  fn disconnected_serializes_reason_as_camelcase_payload() {
+    // v5 wire shape: an externally-tagged payload, not the old bare "disconnected".
+    let user = serde_json::to_value(VpnState::disconnected()).unwrap();
+    assert_eq!(user, serde_json::json!({ "disconnected": "user" }));
+
+    let card = serde_json::to_value(VpnState::Disconnected(DisconnectReason::SmartCardUnavailable)).unwrap();
+    assert_eq!(card, serde_json::json!({ "disconnected": "smartCardUnavailable" }));
+  }
+
+  #[test]
+  fn disconnect_reason_round_trips() {
+    for reason in [DisconnectReason::User, DisconnectReason::SmartCardUnavailable] {
+      let state = VpnState::Disconnected(reason);
+      let json = serde_json::to_string(&state).unwrap();
+      let back: VpnState = serde_json::from_str(&json).unwrap();
+      assert!(matches!(back, VpnState::Disconnected(r) if r == reason));
+    }
+  }
+
+  #[test]
+  fn disconnect_reason_defaults_to_user() {
+    assert_eq!(DisconnectReason::default(), DisconnectReason::User);
   }
 }

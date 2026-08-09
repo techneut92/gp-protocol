@@ -1,4 +1,4 @@
-# gp-protocol wire format — protocol 2..=4
+# gp-protocol wire format — protocol 5..=5
 # Generated: UPDATE_WIRE_SNAPSHOT=1 cargo test -p gp-protocol --test wire_format
 
 ## WsRequest::Connect
@@ -73,8 +73,8 @@
 ## WsEvent::VpnEnv
 {
   "VpnEnv": {
-    "protocol_min": 2,
-    "protocol_max": 4,
+    "protocol_min": 5,
+    "protocol_max": 5,
     "vpn_state": {
       "connected": {
         "info": {
@@ -216,9 +216,18 @@
   }
 }
 
-## WsEvent::VpnState(Disconnected)
+## WsEvent::VpnState(Disconnected/User)
 {
-  "VpnState": "disconnected"
+  "VpnState": {
+    "disconnected": "user"
+  }
+}
+
+## WsEvent::VpnState(Disconnected/SmartCardUnavailable)
+{
+  "VpnState": {
+    "disconnected": "smartCardUnavailable"
+  }
 }
 
 ## WsEvent::ActiveGui

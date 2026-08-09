@@ -23,12 +23,19 @@
 /// Oldest wire-protocol version this build still understands. Raise only when
 /// deliberately dropping compatibility with an old peer.
 ///
-/// v2 raised MIN as well: `VpnState::Reconnecting` is emitted unconditionally
-/// (there is no speak-down path that could hide it from a v1 peer), so
-/// claiming v1 support would feed old GUIs a state they cannot parse. GUI and
-/// backend ship in lockstep in every distribution channel, so a hard break
-/// here simply shows the designed "update" prompt.
-pub const PROTOCOL_MIN: u32 = 2;
+/// v2 raised MIN: `VpnState::Reconnecting` is emitted unconditionally (there is
+/// no speak-down path that could hide it from a v1 peer), so claiming v1
+/// support would feed old GUIs a state they cannot parse.
+///
+/// v5 raises MIN again, for the same reason but stronger: `VpnState::Disconnected`
+/// changed from a unit variant (`"disconnected"`) to a payload-carrying one
+/// (`{"disconnected": "user"}`) to report *why* the session ended (GPS-2).
+/// Disconnected is the most-emitted state and there is no speak-down path, so a
+/// v2–v4 peer cannot parse the new shape and vice-versa. GUI and backend ship
+/// in lockstep in every distribution channel, so this hard break simply shows
+/// the designed "update GP Client / update the backend" prompt rather than
+/// failing cryptically.
+pub const PROTOCOL_MIN: u32 = 5;
 
 /// Newest wire-protocol version this build speaks. Bump on any message-type
 /// change; the handshake negotiates downward within `MIN..=MAX`.
@@ -46,7 +53,12 @@ pub const PROTOCOL_MIN: u32 = 2;
 /// transport methods (interactive MFA). MIN stays 2: all are serde-default /
 /// handshake-gated, so a v3 peer keeps working. (The interim crates 1.2.0/1.3.0/
 /// 1.4.0 that split these across v4/v5/v6 were never released and are yanked.)
-pub const PROTOCOL_MAX: u32 = 4;
+/// v5: `VpnState::Disconnected` now carries a `DisconnectReason` so the GUI can
+/// explain an abnormal drop — specifically a removed smart card (GPS-2) —
+/// instead of returning silently to idle. This changes the wire shape of an
+/// unconditionally-emitted state, so unlike the additive v3/v4 bumps it also
+/// raises MIN to 5 (see [`PROTOCOL_MIN`]).
+pub const PROTOCOL_MAX: u32 = 5;
 
 /// The current protocol version — alias for [`PROTOCOL_MAX`].
 pub const PROTOCOL_VERSION: u32 = PROTOCOL_MAX;
@@ -73,4 +85,4 @@ pub use gateway::{Gateway, PriorityRule};
 pub use os::ClientOs;
 pub use request::{ConnectArgs, ConnectRequest, DisconnectRequest, UpdateLogLevelRequest, WsRequest};
 pub use session::{format_duration_secs, SessionInfo, SessionWarning};
-pub use state::{ConnectInfo, ConnectedInfo, MfaChallengeInfo, VpnState};
+pub use state::{ConnectInfo, ConnectedInfo, DisconnectReason, MfaChallengeInfo, VpnState};
