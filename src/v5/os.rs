@@ -9,10 +9,9 @@
 //! `--os` vocabulary is `linux` / `win` / `mac-intel`.
 
 use serde::{Deserialize, Serialize};
-use specta::Type;
 
 /// Client OS reported to the portal/gateway and carried in connect requests.
-#[derive(Debug, Serialize, Deserialize, Clone, Type, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub enum ClientOs {
   #[cfg_attr(not(target_os = "macos"), default)]
   Linux,

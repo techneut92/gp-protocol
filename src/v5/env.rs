@@ -6,19 +6,19 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::state::VpnState;
+use crate::v5::state::VpnState;
 
 /// First message a client receives after connecting: the backend's protocol
 /// range, current VPN state, and the paths the client may need to assemble a
 /// connect request.
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct VpnEnv {
-  /// Wire-protocol range the backend speaks (see [`crate::PROTOCOL_MIN`] /
-  /// [`crate::PROTOCOL_MAX`]). Absent on backends that predate the handshake,
+  /// Wire-protocol range the backend speaks (see [`crate::v5::PROTOCOL_MIN`] /
+  /// [`crate::v5::PROTOCOL_MAX`]). Absent on backends that predate the handshake,
   /// in which case both default to the baseline `1`.
-  #[serde(default = "crate::protocol_baseline")]
+  #[serde(default = "crate::v5::protocol_baseline")]
   pub protocol_min: u32,
-  #[serde(default = "crate::protocol_baseline")]
+  #[serde(default = "crate::v5::protocol_baseline")]
   pub protocol_max: u32,
 
   /// The VPN connection state at the time the client attached.
