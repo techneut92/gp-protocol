@@ -5,9 +5,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::auth::ProbeReply;
-use crate::env::VpnEnv;
-use crate::state::VpnState;
+use crate::v5::auth::ProbeReply;
+use crate::v5::env::VpnEnv;
+use crate::v5::state::VpnState;
 
 /// Backend → client push messages.
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -21,6 +21,6 @@ pub enum WsEvent {
   /// The backend asks the client to re-establish the previous connection
   /// (e.g. after a SIGUSR2-style external trigger).
   ResumeConnection,
-  /// v3: the result of a [`WsRequest::Probe`](crate::request::WsRequest).
+  /// v3: the result of a [`WsRequest::Probe`](crate::v5::request::WsRequest).
   ProbeResult(ProbeReply),
 }
