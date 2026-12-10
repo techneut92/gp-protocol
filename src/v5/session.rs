@@ -3,9 +3,10 @@
 
 //! Session lifetime metadata (expiry, warnings, extension) shown by the GUI.
 
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use chrono::{Local, TimeZone};
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,8 +80,33 @@ impl SessionInfo {
   }
 }
 
+/// `total_secs` as humantime 2 formats a whole number of seconds: "1year 2months 3days 4h 5m 6s", with a
+/// year of 365.25 days and a month of 30.44 days.
 pub fn format_duration_secs(total_secs: u32) -> String {
-  humantime::format_duration(Duration::from_secs(total_secs as u64)).to_string()
+  if total_secs == 0 {
+    return "0s".to_string();
+  }
+  let secs = u64::from(total_secs);
+  let (years, rest) = (secs / 31_557_600, secs % 31_557_600);
+  let (months, rest) = (rest / 2_630_016, rest % 2_630_016);
+  let (days, rest) = (rest / 86_400, rest % 86_400);
+  let units = [
+    (years, "year", true),
+    (months, "month", true),
+    (days, "day", true),
+    (rest / 3_600, "h", false),
+    (rest % 3_600 / 60, "m", false),
+    (rest % 60, "s", false),
+  ];
+  units
+    .into_iter()
+    .filter(|(value, ..)| *value > 0)
+    .map(|(value, unit, plural)| {
+      let s = if plural && value > 1 { "s" } else { "" };
+      format!("{value}{unit}{s}")
+    })
+    .collect::<Vec<_>>()
+    .join(" ")
 }
 
 fn format_secs_with_duration(secs: u32) -> String {
@@ -88,11 +114,9 @@ fn format_secs_with_duration(secs: u32) -> String {
 }
 
 fn format_epoch_with_local_time(epoch: u32) -> String {
-  let local_time = Local
-    .timestamp_opt(epoch as i64, 0)
-    .single()
-    .map(|time| time.format("%Y-%m-%d %H:%M:%S").to_string())
-    .unwrap_or_else(|| "invalid time".to_string());
+  let local_time = Timestamp::from_second(i64::from(epoch))
+    .map(|time| time.to_zoned_datetime(TimeZone::system()).strftime("%Y-%m-%d %H:%M:%S").to_string())
+    .unwrap_or_else(|_| "invalid time".to_string());
   let now = unix_timestamp();
   let relative = if epoch >= now {
     format!("in {}", format_duration_secs(epoch.saturating_sub(now)))
@@ -127,6 +151,25 @@ mod tests {
   fn formats_duration_secs() {
     assert_eq!(format_duration_secs(43_200), "12h");
     assert_eq!(format_duration_secs(1_830), "30m 30s");
+  }
+
+  /// The output of humantime 2.4.0, which formatted these before.
+  #[test]
+  fn formats_duration_secs_as_humantime_did() {
+    for (secs, text) in [
+      (0, "0s"),
+      (59, "59s"),
+      (3_600, "1h"),
+      (86_400, "1day"),
+      (172_801, "2days 1s"),
+      (2_630_016, "1month"),
+      (5_260_032, "2months"),
+      (31_557_600, "1year"),
+      (63_115_200, "2years"),
+      (u32::MAX, "136years 1month 5days 19h 54m 39s"),
+    ] {
+      assert_eq!(format_duration_secs(secs), text, "{secs}");
+    }
   }
 
   #[test]
