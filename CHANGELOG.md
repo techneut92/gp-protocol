@@ -29,6 +29,7 @@ Wire protocol 6, for GP Client 2.0 and gpservice 1.7.0.
 
 ### Changed
 
+- `serde_json` is a dev-dependency only; the crate itself does not use it.
 - The 1.6.0 types moved, unchanged on the wire, to `gp_protocol::v5`, with `v5::PROTOCOL_MIN = v5::PROTOCOL_MAX = 5`. Code that used them imports `gp_protocol::v5` instead of the crate root.
 - CI runs clippy with warnings denied and fails on unformatted code.
 - Every dependency at its latest version, serde_json at least 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659). The unmaintained chrono and humantime are gone: `v5::format_duration_secs` and the local time in `v5::SessionInfo::log_summary` print the same text as before, now through jiff and the crate's own formatter.
