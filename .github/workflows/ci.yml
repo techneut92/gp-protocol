@@ -10,14 +10,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      # The wire_format snapshot test is the protocol drift guard: it fails on
-      # any change to the serialized shape unless the snapshot (and the
-      # protocol version) were deliberately regenerated.
+        with:
+          components: clippy, rustfmt
+      # The protocol drift guards: wire_v5 pins protocol 5 to gp-protocol 1.6.0,
+      # and wire_v6 fails on any protocol 6 change unless its snapshot was
+      # deliberately regenerated.
       - run: cargo test
+      - name: wire_v5.snapshot is the snapshot of the published 1.6.0 crate
+        run: |
+          curl -sSfL https://static.crates.io/crates/gp-protocol/gp-protocol-1.6.0.crate \
+            | tar -xzO gp-protocol-1.6.0/tests/wire_format.snapshot \
+            | cmp - tests/wire_v5.snapshot
+      - run: cargo clippy --all-targets -- -D warnings
       - run: cargo fmt --check
-        continue-on-error: true
 
   # Publish to crates.io on version tags. The tag must match the crate
   # version (cargo publish fails otherwise). Needs the CARGO_REGISTRY_TOKEN
@@ -27,7 +34,7 @@ jobs:
     needs: [test]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Verify the tag matches the crate version
         run: |

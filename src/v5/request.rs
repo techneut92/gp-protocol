@@ -11,13 +11,12 @@
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
-use specta::Type;
 use zeroize::Zeroize;
 
-use crate::gateway::Gateway;
-use crate::os::ClientOs;
-use crate::auth::{ConnectAuthRequest, ProbeRequest};
-use crate::state::ConnectInfo;
+use crate::v5::gateway::Gateway;
+use crate::v5::os::ClientOs;
+use crate::v5::auth::{ConnectAuthRequest, ProbeRequest};
+use crate::v5::state::ConnectInfo;
 
 /// Generates `pub fn field(&self) -> Type` accessors that clone the field.
 macro_rules! cloned_accessors {
@@ -50,7 +49,7 @@ macro_rules! arg_setters {
 ///
 /// Carries secrets (the gateway auth `cookie`, and `key_password`): its
 /// `Debug` redacts them, and dropping it zeroizes them (see the impls below).
-#[derive(Deserialize, Serialize, Type, Clone)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct ConnectArgs {
   cookie: String,
   vpnc_script: Option<String>,
@@ -190,7 +189,7 @@ impl Drop for ConnectArgs {
 
 /// The connect request: which gateway to join ([`ConnectInfo`]) plus the
 /// tunnel parameters ([`ConnectArgs`]).
-#[derive(Debug, Deserialize, Serialize, Type, Clone)]
+#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct ConnectRequest {
   info: ConnectInfo,
   args: ConnectArgs,
@@ -249,7 +248,7 @@ impl ConnectRequest {
 }
 
 /// Ask the backend to tear the tunnel down.
-#[derive(Debug, Deserialize, Serialize, Type)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct DisconnectRequest;
 
 /// Ask the backend to switch its log level (the payload is the level name).
@@ -262,7 +261,7 @@ pub enum WsRequest {
   Connect(Box<ConnectRequest>),
   Disconnect(DisconnectRequest),
   UpdateLogLevel(UpdateLogLevelRequest),
-  /// v3: run prelogin and report the required auth (see [`crate::auth`]).
+  /// v3: run prelogin and report the required auth (see [`crate::v5::auth`]).
   Probe(Box<ProbeRequest>),
   /// v3: authenticate with a captured credential and start the tunnel.
   ConnectAuth(Box<ConnectAuthRequest>),
