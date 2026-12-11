@@ -10,17 +10,16 @@
 use std::fmt::Display;
 
 use serde::{Deserialize, Serialize};
-use specta::Type;
 
 /// A region-based priority override from the portal's gateway list.
-#[derive(Debug, Serialize, Deserialize, Type, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct PriorityRule {
   pub name: String,
   pub priority: u32,
 }
 
 /// One gateway entry from the portal configuration.
-#[derive(Debug, Serialize, Deserialize, Type, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Gateway {
   pub name: String,

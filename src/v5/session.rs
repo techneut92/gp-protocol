@@ -1,0 +1,242 @@
+// Copyright (c) 2026 Dylan Westra
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+//! Session lifetime metadata (expiry, warnings, extension) shown by the GUI.
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SessionWarning {
+  pub prior_secs: u32,
+  pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionInfo {
+  pub lifetime_secs: Option<u32>,
+  pub user_expires: Option<u32>,
+  pub expires_in_human: Option<String>,
+  pub lifetime_warning: Option<SessionWarning>,
+  pub inactivity_warning: Option<SessionWarning>,
+  pub admin_logout_message: Option<String>,
+  pub allow_extend_session: bool,
+}
+
+impl SessionInfo {
+  pub fn with_computed_human_times(mut self) -> Self {
+    self.expires_in_human = build_human_readable_expiry(self.user_expires, self.lifetime_secs);
+    self
+  }
+
+  pub fn from_vpn_session_fields(
+    lifetime_secs: Option<u32>,
+    user_expires: Option<u32>,
+    lifetime_warning: Option<SessionWarning>,
+    allow_extend_session: bool,
+  ) -> Self {
+    Self {
+      lifetime_secs,
+      user_expires,
+      expires_in_human: None,
+      lifetime_warning,
+      inactivity_warning: None,
+      admin_logout_message: None,
+      allow_extend_session,
+    }
+    .with_computed_human_times()
+  }
+
+  pub fn rescheduled_after_extension(&self) -> Option<Self> {
+    let lifetime_secs = self.lifetime_secs?;
+    let mut session_info = self.clone();
+    session_info.user_expires = Some(unix_timestamp().saturating_add(lifetime_secs));
+    Some(session_info.with_computed_human_times())
+  }
+
+  pub fn log_summary(&self) -> String {
+    let lifetime_secs = self
+      .lifetime_secs
+      .map(format_secs_with_duration)
+      .unwrap_or_else(|| "none".to_string());
+    let user_expires = self
+      .user_expires
+      .map(format_epoch_with_local_time)
+      .unwrap_or_else(|| "none".to_string());
+    let lifetime_warning_prior = self
+      .lifetime_warning
+      .as_ref()
+      .map(|warning| format_secs_with_duration(warning.prior_secs))
+      .unwrap_or_else(|| "none".to_string());
+
+    format!(
+      "lifetime_secs={lifetime_secs}, user_expires={user_expires}, lifetime_warning_prior={lifetime_warning_prior}, allow_extend_session={}",
+      self.allow_extend_session
+    )
+  }
+}
+
+/// `total_secs` as humantime 2 formats a whole number of seconds: "1year 2months 3days 4h 5m 6s", with a
+/// year of 365.25 days and a month of 30.44 days.
+pub fn format_duration_secs(total_secs: u32) -> String {
+  if total_secs == 0 {
+    return "0s".to_string();
+  }
+  let secs = u64::from(total_secs);
+  let (years, rest) = (secs / 31_557_600, secs % 31_557_600);
+  let (months, rest) = (rest / 2_630_016, rest % 2_630_016);
+  let (days, rest) = (rest / 86_400, rest % 86_400);
+  let units = [
+    (years, "year", true),
+    (months, "month", true),
+    (days, "day", true),
+    (rest / 3_600, "h", false),
+    (rest % 3_600 / 60, "m", false),
+    (rest % 60, "s", false),
+  ];
+  units
+    .into_iter()
+    .filter(|(value, ..)| *value > 0)
+    .map(|(value, unit, plural)| {
+      let s = if plural && value > 1 { "s" } else { "" };
+      format!("{value}{unit}{s}")
+    })
+    .collect::<Vec<_>>()
+    .join(" ")
+}
+
+fn format_secs_with_duration(secs: u32) -> String {
+  format!("{secs} ({})", format_duration_secs(secs))
+}
+
+fn format_epoch_with_local_time(epoch: u32) -> String {
+  let local_time = Timestamp::from_second(i64::from(epoch))
+    .map(|time| time.to_zoned_datetime(TimeZone::system()).strftime("%Y-%m-%d %H:%M:%S").to_string())
+    .unwrap_or_else(|_| "invalid time".to_string());
+  let now = unix_timestamp();
+  let relative = if epoch >= now {
+    format!("in {}", format_duration_secs(epoch.saturating_sub(now)))
+  } else {
+    format!("{} ago", format_duration_secs(now.saturating_sub(epoch)))
+  };
+
+  format!("{epoch} ({local_time}, {relative})")
+}
+
+fn build_human_readable_expiry(user_expires: Option<u32>, lifetime_secs: Option<u32>) -> Option<String> {
+  if let Some(user_expires) = user_expires {
+    let now = unix_timestamp();
+    return Some(format_duration_secs(user_expires.saturating_sub(now)));
+  }
+
+  lifetime_secs.map(format_duration_secs)
+}
+
+fn unix_timestamp() -> u32 {
+  SystemTime::now()
+    .duration_since(UNIX_EPOCH)
+    .unwrap_or_default()
+    .as_secs() as u32
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn formats_duration_secs() {
+    assert_eq!(format_duration_secs(43_200), "12h");
+    assert_eq!(format_duration_secs(1_830), "30m 30s");
+  }
+
+  /// The output of humantime 2.4.0, which formatted these before.
+  #[test]
+  fn formats_duration_secs_as_humantime_did() {
+    for (secs, text) in [
+      (0, "0s"),
+      (59, "59s"),
+      (3_600, "1h"),
+      (86_400, "1day"),
+      (172_801, "2days 1s"),
+      (2_630_016, "1month"),
+      (5_260_032, "2months"),
+      (31_557_600, "1year"),
+      (63_115_200, "2years"),
+      (u32::MAX, "136years 1month 5days 19h 54m 39s"),
+    ] {
+      assert_eq!(format_duration_secs(secs), text, "{secs}");
+    }
+  }
+
+  #[test]
+  fn logs_session_info_with_human_readable_times() {
+    let info = SessionInfo {
+      lifetime_secs: Some(43_200),
+      user_expires: Some(unix_timestamp().saturating_add(43_200)),
+      lifetime_warning: Some(SessionWarning {
+        prior_secs: 1_800,
+        message: "Session expires soon".to_string(),
+      }),
+      allow_extend_session: true,
+      ..Default::default()
+    };
+
+    let summary = info.log_summary();
+
+    assert!(summary.contains("lifetime_secs=43200 (12h)"));
+    assert!(summary.contains("user_expires="));
+    assert!(summary.contains(", in "));
+    assert!(summary.contains("lifetime_warning_prior=1800 (30m)"));
+    assert!(summary.contains("allow_extend_session=true"));
+  }
+
+  #[test]
+  fn computes_expires_in_human_from_lifetime_or_epoch() {
+    let from_lifetime = SessionInfo {
+      lifetime_secs: Some(43_200),
+      ..Default::default()
+    }
+    .with_computed_human_times();
+    assert_eq!(from_lifetime.expires_in_human.as_deref(), Some("12h"));
+
+    let from_epoch = SessionInfo {
+      user_expires: Some(unix_timestamp().saturating_add(1_830)),
+      ..Default::default()
+    }
+    .with_computed_human_times();
+    assert!(
+      from_epoch
+        .expires_in_human
+        .as_deref()
+        .is_some_and(|value| value.starts_with("30m"))
+    );
+  }
+
+  #[test]
+  fn reschedules_after_extension_from_lifetime() {
+    let now = unix_timestamp();
+    let info = SessionInfo {
+      lifetime_secs: Some(7_200),
+      user_expires: Some(now.saturating_add(1_830)),
+      ..Default::default()
+    };
+
+    let next = info.rescheduled_after_extension().unwrap();
+
+    assert!(
+      next
+        .user_expires
+        .is_some_and(|expires| expires >= now.saturating_add(7_200))
+    );
+    assert!(next.expires_in_human.is_some());
+  }
+
+  #[test]
+  fn reschedule_after_extension_requires_lifetime() {
+    assert!(SessionInfo::default().rescheduled_after_extension().is_none());
+  }
+}

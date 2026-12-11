@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to this crate are documented in this file. The format is
+based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+Version 1.7.0: wire protocol 6, for GP Client 2.0 and gpservice 1.7.0.
+
+### Added
+
+- Wire protocol 6 at the crate root, with `PROTOCOL_MIN = PROTOCOL_MAX = 6`.
+- `negotiate()` and `Compat`: the one rule for choosing a protocol version from the peer's range.
+- `ServiceState` with an attempt id, and a `VpnState` with `Authenticating`, `AuthRequired`, a prompt id on every prompt, reconnect progress and `Disconnecting { cancelling }`.
+- `PromptAnswer` to answer the current prompt: an MFA response, a gateway choice, a gateway sign-in or a fresh prelogin.
+- Typed failures: `Failure` and `FailureKind`, with the reason a server certificate was refused, shared by the backend, the GUI core and the SSO helper.
+- `DisconnectReason` for every ending: user, external request, controller lost, failed, dropped, session ended and smart card removed.
+- `Target`, `ClientProfile` and `SsoMode`, shared by `ProbeRequest` and `ConnectAuthRequest`; `AuthPrompt` with the SAML method.
+- Remembered sign-in: `SavedSignIn`, `AuthCredential::SavedSignIn`, `ConnectAuthRequest.rememberSignIn` and `SignInUse`.
+- Gateway modes with automatic fallback (`GatewayMode`, `GatewayTry`, `SkippedGateway`) and the gateway IP family (`IpPreference`).
+- Connection details: `TunnelConfiguration`, `TunnelTransport` and `TunnelStatistics`.
+- Session expiry and extension: `SessionInfo.expiresAt`, `canExtend` and `extension`, and `TunnelOptions.autoExtendSession`.
+- Client certificates sent as data: `ClientCertificate` holds a PKCS#11 URI with a separate PIN, or the certificate and key bytes.
+- `Secret` and `SecretBytes`, zeroized on drop, whose `Debug` prints only the length. `SecretBytes` is base64 on the wire, holds at most 64 KiB and leaves no decoded copy in freed memory, also when decoding fails.
+- The `wire_v6` snapshot with one value per protocol 6 type and variant, and tests for camelCase keys, `Debug` without secrets, decoded `SecretBytes` never freed in clear, states without secrets, the design's wire examples and the negotiation table.
+- The `wire_v5` tests: the 1.6.0 snapshot byte for byte, every other protocol 5 value as gp-protocol 1.6.0 writes it, and decoding of all of them. CI also compares the protocol 5 snapshot with the published 1.6.0 crate.
+
+### Changed
+
+- The 1.6.0 types moved, unchanged on the wire, to `gp_protocol::v5`, with `v5::PROTOCOL_MIN = v5::PROTOCOL_MAX = 5`. Code that used them imports `gp_protocol::v5` instead of the crate root.
+- CI runs clippy with warnings denied and fails on unformatted code.
+- Every dependency at its latest version, serde_json at least 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659). The unmaintained chrono and humantime are gone: `v5::format_duration_secs` and the local time in `v5::SessionInfo::log_summary` print the same text as before, now through jiff and the crate's own formatter.
+
+### Removed
+
+- The specta dependency and its `Type` derives.
+- From the crate root, kept in `v5` only: `PROTOCOL_VERSION`, `WsRequest`, `WsEvent`, `VpnEnv`, `ConnectRequest`, `ConnectArgs` (its fields moved into `Target` and `TunnelOptions`), `AuthCredential::CertOnly`, `ProbeReply::Error.cert_needed` (now `FailureKind::ClientCertificateRequired`), `SessionInfo.expires_in_human`, the gateway priorities, `csd_uid`, `csd_wrapper`, `VpnState::label()` and `format_duration_secs`.

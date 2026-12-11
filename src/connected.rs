@@ -1,0 +1,96 @@
+// Copyright (c) 2026 Dylan Westra
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use serde::{Deserialize, Serialize};
+
+use crate::session::SessionInfo;
+use crate::state::Gateway;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectedInfo {
+  pub portal: String,
+  pub gateway: Gateway,
+  pub gateways: Vec<Gateway>,
+  /// Unix milliseconds of the first establishment, kept through reconnects.
+  pub established_at: u64,
+  pub session: Option<SessionInfo>,
+  pub tunnel: TunnelConfiguration,
+  pub transport: TunnelTransport,
+  pub skipped: Vec<SkippedGateway>,
+  pub sign_in: SignInUse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TunnelTransport {
+  Negotiating,
+  Esp,
+  Tls,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TunnelAddress {
+  pub address: String,
+  pub prefix_length: u8,
+}
+
+/// The tunnel as configured. At most [`TunnelConfiguration::MAX_JSON_LEN`]
+/// bytes serialized: route lists are cut first and `truncated` is set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TunnelConfiguration {
+  pub interface: String,
+  pub ipv4: Option<TunnelAddress>,
+  pub ipv6: Option<TunnelAddress>,
+  /// The gateway address actually used.
+  pub gateway_ip: String,
+  pub dns: Vec<String>,
+  pub search_domains: Vec<String>,
+  /// The scoped DNS domains applied.
+  pub split_dns: Vec<String>,
+  /// CIDR.
+  pub included_routes: Vec<String>,
+  pub excluded_routes: Vec<String>,
+  pub mtu: u32,
+  pub truncated: bool,
+}
+
+impl TunnelConfiguration {
+  pub const MAX_JSON_LEN: usize = 16 * 1024;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkippedGateway {
+  pub gateway: Gateway,
+  pub reason: SkipReason,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SkipReason {
+  Rejected,
+  Unreachable,
+  TunnelFailed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SignInUse {
+  Interactive,
+  Saved,
+  /// `TakeIssuedSignIn` holds the portal cookies of this sign-in.
+  Issued,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TunnelStatistics {
+  pub rx_bytes: u64,
+  pub tx_bytes: u64,
+  pub rx_packets: u64,
+  pub tx_packets: u64,
+  pub age_ms: u64,
+}

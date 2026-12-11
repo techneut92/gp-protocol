@@ -1,105 +1,155 @@
 // Copyright (c) 2026 Dylan Westra
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Authentication handoff (wire-protocol v3).
-//!
-//! The GUI never talks HTTP to the GlobalProtect service itself: it asks the
-//! backend to *probe* a server (prelogin — including the mTLS client-cert
-//! step, which the backend performs with its PKCS#11 stack), shows the right
-//! credential UI, and then hands the credential back. The backend performs
-//! the gateway login and starts the tunnel in one go; progress arrives as the
-//! usual [`crate::VpnState`] events.
-
 use serde::{Deserialize, Serialize};
-use specta::Type;
 
-use crate::os::ClientOs;
-use crate::request::ConnectArgs;
+use crate::failure::Failure;
+use crate::secret::Secret;
+use crate::state::Gateway;
+use crate::target::{SamlMethod, Target};
 
-/// serde default for `as_gateway`: absent on the wire (a pre-v5 peer) means
-/// the original direct-gateway behavior, so it must default to `true`.
-fn default_as_gateway() -> bool {
-  true
-}
-
-/// Ask the backend to run prelogin against a portal/gateway and report which
-/// kind of authentication the server wants.
-#[derive(Debug, Serialize, Deserialize, Type, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProbeRequest {
-  /// Server to probe.
-  pub server: String,
-  /// v5: whether `server` is a gateway (direct-gateway flow, the default) or a
-  /// portal (portal prelogin, then a gateway list). Absent on the wire ⇒ true,
-  /// so pre-v5 peers keep the gateway behavior.
-  #[serde(default = "default_as_gateway")]
-  pub as_gateway: bool,
-  /// Client certificate for the prelogin mTLS: a `pkcs11:` URI (with
-  /// `?pin-value=…`) or a path to a PEM/PKCS#12 file readable by the backend.
-  pub certificate: Option<String>,
-  pub sslkey: Option<String>,
-  pub key_password: Option<String>,
-  pub ignore_tls_errors: bool,
-  pub os: Option<ClientOs>,
-  pub os_version: Option<String>,
-  pub user_agent: Option<String>,
+  pub target: Target,
 }
 
-/// What the server's prelogin asked for.
-#[derive(Debug, Serialize, Deserialize, Type, Clone)]
-#[serde(rename_all = "camelCase", tag = "kind")]
+/// A sign-in prompt in full. Unicast only, in `ProbeReply` and the
+/// `PromptDetails` reply: the SAML request can name the user, so it never
+/// enters a broadcast state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum AuthPrompt {
+  Saml {
+    saml_request: String,
+    saml_method: SamlMethod,
+    supports_browser: bool,
+  },
+  Password {
+    username_label: String,
+    password_label: String,
+  },
+}
+
+impl AuthPrompt {
+  pub fn kind(&self) -> AuthPromptKind {
+    match self {
+      Self::Saml { .. } => AuthPromptKind::Saml,
+      Self::Password { .. } => AuthPromptKind::Password,
+    }
+  }
+}
+
+/// What the broadcast `AuthRequired` state says about its prompt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AuthPromptKind {
+  Saml,
+  Password,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ProbeReply {
-  /// SAML SSO: the GUI must run the request through a webview/browser and
-  /// return the resulting cookie as [`AuthCredential::Saml`].
-  Saml { saml_request: String, supports_browser: bool },
-  /// Username/password form (labels come from the server).
-  Standard { username_label: String, password_label: String },
-  /// Prelogin failed. `cert_needed` hints that the server demanded a client
-  /// certificate the request didn't (successfully) present.
-  Error { message: String, cert_needed: bool },
+  Prompt { prompt: AuthPrompt },
+  Error { failure: Failure },
 }
 
-/// The credential obtained by the GUI after a probe.
-#[derive(Debug, Serialize, Deserialize, Type, Clone)]
-#[serde(rename_all = "camelCase", tag = "kind")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum AuthCredential {
-  /// Plain username/password (the `Standard` prelogin answer).
-  Password { username: String, password: String },
-  /// SAML result captured by the GUI's webview/browser flow.
+  Password {
+    username: String,
+    password: Secret,
+  },
   Saml {
     username: String,
-    prelogin_cookie: Option<String>,
-    portal_userauthcookie: Option<String>,
+    prelogin_cookie: Option<Secret>,
+    portal_userauthcookie: Option<Secret>,
+    token: Option<Secret>,
   },
-  /// Cert-only servers: no interactive credential beyond the client cert that
-  /// already authenticated the prelogin. The backend logs in with the same
-  /// certificate identity.
-  CertOnly,
+  SavedSignIn {
+    sign_in: SavedSignIn,
+  },
 }
 
-/// Authenticate against the gateway and bring the tunnel up, in one request.
-/// The backend performs the gateway login (it already owns the HTTP + PKCS#11
-/// stack), fills the auth cookie into `args`, and starts the tunnel; state
-/// flows back as [`crate::VpnState`] events. `args.cookie` is ignored.
-#[derive(Debug, Serialize, Deserialize, Type, Clone)]
+/// Portal cookies kept to sign in again without a prompt, bound to `host_id`
+/// and `username`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedSignIn {
+  pub server: String,
+  pub username: String,
+  pub host_id: String,
+  pub last_gateway: Gateway,
+  pub user_auth_cookie: Secret,
+  pub prelogon_user_auth_cookie: Option<Secret>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "mode", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum GatewayMode {
+  Ask,
+  Auto,
+  Fixed { address: String },
+}
+
+/// The address family openconnect uses to reach the gateway.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum IpPreference {
+  Auto,
+  Ipv4,
+  Ipv6,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TunnelOptions {
+  /// 0: openconnect's default.
+  pub mtu: u32,
+  /// openconnect's reconnect timeout; 0: its default.
+  pub reconnect_timeout_secs: u32,
+  /// 0: off.
+  pub force_dpd_secs: u32,
+  pub disable_ipv6: bool,
+  pub no_dtls: bool,
+  pub no_xmlpost: bool,
+  pub local_hostname: Option<String>,
+  /// Absolute path; must be in the backend's script allowlist.
+  pub vpnc_script: Option<String>,
+  pub dns_domains: Vec<String>,
+  pub hip: bool,
+  pub gateway_ip: IpPreference,
+  pub auto_extend_session: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConnectAuthRequest {
-  pub server: String,
+  pub target: Target,
   pub credential: AuthCredential,
-  /// v5: whether `server` is a gateway (default) or a portal. When false the
-  /// backend runs the portal flow — retrieve the gateway list with the
-  /// credential, pick a gateway, and log in with the portal cookie. Absent on
-  /// the wire ⇒ true (pre-v5 peers keep the gateway behavior).
-  #[serde(default = "default_as_gateway")]
-  pub as_gateway: bool,
-  /// Prelogin/mTLS context — the same fields the probe used.
-  pub certificate: Option<String>,
-  pub sslkey: Option<String>,
-  pub key_password: Option<String>,
-  pub ignore_tls_errors: bool,
-  pub os: Option<ClientOs>,
-  pub os_version: Option<String>,
-  pub user_agent: Option<String>,
-  /// Tunnel options. `cookie` is replaced by the backend after login.
-  pub args: ConnectArgs,
+  pub gateway: GatewayMode,
+  pub remember_sign_in: bool,
+  pub tunnel: TunnelOptions,
+}
+
+/// The answer to the prompt of the current state, named by its prompt id.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum PromptAnswer {
+  /// Free text; empty is allowed.
+  Mfa {
+    response: Secret,
+  },
+  Gateway {
+    address: String,
+  },
+  GatewayAuto,
+  /// `Saml` or `Password`, for `AuthRequired`.
+  Credential {
+    credential: AuthCredential,
+  },
+  /// For `AuthRequired`: run the gateway prelogin again.
+  RefreshPrelogin,
 }
