@@ -5,7 +5,9 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Version 1.7.0: wire protocol 6, for GP Client 2.0 and gpservice 1.7.0.
+## [1.7.0] - 2026-12-11
+
+Wire protocol 6, for GP Client 2.0 and gpservice 1.7.0.
 
 ### Added
 
