@@ -5,6 +5,10 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The README links to the GP Client and gpservice repositories; the GP Client link went to the backend, under its old name.
+
 ## [1.7.0] - 2026-12-11
 
 Wire protocol 6, for GP Client 2.0 and gpservice 1.7.0.
