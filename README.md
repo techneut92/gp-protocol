@@ -1,8 +1,8 @@
 # gp-protocol
 
-The versioned wire protocol between the [GP Client](https://github.com/techneut92/GlobalProtect-openconnect-dw)
-GUI and its privileged backend (`gpservice`), for GlobalProtect-compatible VPN
-setups.
+The versioned wire protocol between the [GP Client](https://github.com/techneut92/gp-client)
+GUI and its privileged backend, [`gpservice`](https://github.com/techneut92/GlobalProtect-Service),
+for GlobalProtect-compatible VPN setups.
 
 This crate is the single source of truth for every message the two sides
 exchange over the backend's D-Bus system service. Both ends depend on it, so the
