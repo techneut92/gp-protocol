@@ -46,7 +46,7 @@ pub enum FailureKind {
   NonTunnelGateway,
   /// An unusable answer: an unknown SAML binding, bad XML.
   Protocol,
-  /// openconnect ended before the first `Connected`.
+  /// The tunnel engine ended before the first `Connected`.
   TunnelFailed,
   RequestRejected {
     field: RejectedField,

@@ -94,7 +94,7 @@ pub enum GatewayMode {
   Fixed { address: String },
 }
 
-/// The address family openconnect uses to reach the gateway.
+/// The address family the tunnel engine uses to reach the gateway.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum IpPreference {
@@ -106,9 +106,9 @@ pub enum IpPreference {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TunnelOptions {
-  /// 0: openconnect's default.
+  /// 0: the tunnel engine's default.
   pub mtu: u32,
-  /// openconnect's reconnect timeout; 0: its default.
+  /// The tunnel engine's reconnect timeout; 0: its default.
   pub reconnect_timeout_secs: u32,
   /// 0: off.
   pub force_dpd_secs: u32,
