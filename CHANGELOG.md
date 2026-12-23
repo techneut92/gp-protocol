@@ -9,7 +9,7 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `TunnelOptions.engine` with `TunnelEngine`: the tunnel engine a connection asks for, openconnect or the backend's native one.
 - `TunnelOptions.rekey` with `TunnelRekey`: when the native engine fetches new keys, as openconnect, by the session's lifetime, at a fixed interval or never.
-- `Target.proxy` with `ProxyOptions`: an HTTP or SOCKS5 proxy for the probe, the sign-in and the tunnel. The password is a `Secret`; the URL never holds a user name or password, and `Debug` leaves them out of one that does.
+- `Target.proxy` with `ProxyOptions`: an HTTP or SOCKS5 proxy for the probe, the sign-in and the tunnel. The password is a `Secret`; the URL never holds a user name or password. `Debug` shows neither of them, also when the URL has them.
 - `ConnectedInfo.engine`: the engine that carries the tunnel.
 - `Failure.unsupported` and `SkippedGateway.unsupported`: why the native engine cannot serve a gateway, for the GUI to show.
 - `features`: the names a backend lists in its `Features` property, so that a GUI knows which of these options it reads.

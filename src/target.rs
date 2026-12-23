@@ -69,7 +69,7 @@ pub struct ProxyOptions {
   pub password: Option<Secret>,
 }
 
-/// Leaves out a user name and password that ended up in `url` all the same.
+/// Leaves out the user name, also one that ended up in `url` with its password.
 impl fmt::Debug for ProxyOptions {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     let url = match self.url.rsplit_once('@') {
@@ -78,7 +78,7 @@ impl fmt::Debug for ProxyOptions {
     };
     f.debug_struct("ProxyOptions")
       .field("url", &url)
-      .field("username", &self.username)
+      .field("username", &self.username.as_ref().map(|_| "<redacted>"))
       .field("password", &self.password)
       .finish()
   }

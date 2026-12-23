@@ -923,11 +923,11 @@ fn debug_prints_no_secret() {
 }
 
 #[test]
-fn debug_leaves_out_a_sign_in_in_the_proxy_url() {
+fn debug_leaves_out_the_sign_in_of_a_proxy() {
   let proxy = ProxyOptions {
     url: format!("http://proxy-user:p@{PROXY_PASSWORD}@proxy.example.com:3128"),
-    username: None,
-    password: None,
+    username: Some("proxy-user".to_string()),
+    password: Some(Secret::new(PROXY_PASSWORD)),
   };
   let debug = format!("{proxy:?}");
   assert!(debug.contains("<redacted>@proxy.example.com:3128"), "{debug}");
