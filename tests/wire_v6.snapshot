@@ -577,7 +577,8 @@
         }
       ],
       "signIn": "issued",
-      "engine": "native"
+      "engine": "native",
+      "advisedEngine": null
     }
   }
 }
@@ -661,7 +662,8 @@
         }
       ],
       "signIn": "issued",
-      "engine": "native"
+      "engine": "native",
+      "advisedEngine": null
     },
     "retry": 2,
     "givesUpAt": 1900000600
@@ -1033,7 +1035,8 @@
     }
   ],
   "signIn": "issued",
-  "engine": "native"
+  "engine": "native",
+  "advisedEngine": null
 }
 
 ## ConnectedInfo(no engine)
@@ -1111,7 +1114,87 @@
     }
   ],
   "signIn": "issued",
-  "engine": null
+  "engine": null,
+  "advisedEngine": null
+}
+
+## ConnectedInfo(another engine advised)
+{
+  "portal": "vpn.example.com",
+  "gateway": {
+    "name": "US-East",
+    "address": "gw2.example.com"
+  },
+  "gateways": [
+    {
+      "name": "EU-West",
+      "address": "gw1.example.com"
+    },
+    {
+      "name": "US-East",
+      "address": "gw2.example.com"
+    }
+  ],
+  "establishedAt": 1900000000000,
+  "session": {
+    "expiresAt": 1900043200,
+    "lifetimeWarning": {
+      "priorSecs": 600,
+      "message": ""
+    },
+    "inactivityWarning": {
+      "priorSecs": 300,
+      "message": "You will be signed out when idle"
+    },
+    "adminLogoutMessage": null,
+    "canExtend": true,
+    "extension": {
+      "kind": "inProgress"
+    }
+  },
+  "tunnel": {
+    "interface": "tun0",
+    "ipv4": {
+      "address": "10.8.0.2",
+      "prefixLength": 32
+    },
+    "ipv6": {
+      "address": "fd00::2",
+      "prefixLength": 128
+    },
+    "gatewayIp": "203.0.113.10",
+    "dns": [
+      "10.8.0.53"
+    ],
+    "searchDomains": [
+      "corp.example.com"
+    ],
+    "splitDns": [
+      "corp.example.com"
+    ],
+    "includedRoutes": [
+      "10.0.0.0/8"
+    ],
+    "excludedRoutes": [
+      "10.99.0.0/16"
+    ],
+    "mtu": 1400,
+    "truncated": false
+  },
+  "transport": "esp",
+  "skipped": [
+    {
+      "gateway": {
+        "name": "EU-West",
+        "address": "gw1.example.com"
+      },
+      "reason": "unreachable",
+      "unsupported": null
+    }
+  ],
+  "signIn": "issued",
+  "engine": "openconnect",
+  "advisedEngine": "native"
 }
 
 ## TunnelTransport::Negotiating

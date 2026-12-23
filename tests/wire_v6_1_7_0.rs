@@ -14,7 +14,7 @@ const WRITTEN_BY_1_7_0: &str = include_str!("wire_v6_1_7_0.snapshot");
 const WRITTEN_BY_THIS_VERSION: &str = include_str!("wire_v6.snapshot");
 
 /// The fields 1.7.0 does not have, by their names on the wire.
-const NEW_FIELDS: [&str; 4] = ["engine", "proxy", "rekey", "unsupported"];
+const NEW_FIELDS: [&str; 5] = ["advisedEngine", "engine", "proxy", "rekey", "unsupported"];
 
 /// The types 1.7.0 does not have. They travel in the new fields only.
 const NEW_TYPES: [&str; 3] = ["ProxyOptions", "TunnelEngine", "TunnelRekey"];
@@ -176,7 +176,7 @@ fn the_new_fields_of_a_1_7_0_value_are_none() {
   let target: gp_protocol::Target = read("Target");
   assert_eq!(target.proxy, None);
   let info: gp_protocol::ConnectedInfo = read("ConnectedInfo");
-  assert_eq!(info.engine, None);
+  assert_eq!((info.engine, info.advised_engine), (None, None));
   let failure: gp_protocol::Failure = read("Failure");
   assert_eq!(failure.unsupported, None);
   let skipped: gp_protocol::SkippedGateway = read("SkippedGateway");

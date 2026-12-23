@@ -281,6 +281,7 @@ fn connected_info(extension: Extension) -> ConnectedInfo {
     }],
     sign_in: SignInUse::Issued,
     engine: Some(TunnelEngine::Native),
+    advised_engine: None,
   }
 }
 
@@ -766,6 +767,14 @@ fn samples() -> Vec<Sample> {
     "ConnectedInfo(no engine)",
     &ConnectedInfo {
       engine: None,
+      ..connected_info(Extension::InProgress)
+    },
+  ));
+  all.push(sample(
+    "ConnectedInfo(another engine advised)",
+    &ConnectedInfo {
+      engine: Some(TunnelEngine::Openconnect),
+      advised_engine: Some(TunnelEngine::Native),
       ..connected_info(Extension::InProgress)
     },
   ));

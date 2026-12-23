@@ -24,6 +24,11 @@ pub struct ConnectedInfo {
   /// from before gp-protocol 1.8.0, which does not say.
   #[serde(default)]
   pub engine: Option<TunnelEngine>,
+  /// Set by the backend: the engine it advises to choose instead of `engine`,
+  /// which it is going to drop. `None`: no advice, also where a choice of the
+  /// client would change nothing.
+  #[serde(default)]
+  pub advised_engine: Option<TunnelEngine>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
