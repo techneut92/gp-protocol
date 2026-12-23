@@ -10,8 +10,8 @@ wire format cannot drift silently: snapshot tests pin the serialized shape of
 every type, and a negotiated protocol version turns a real incompatibility into
 a clear "update the GUI" or "update the backend" message.
 
-It is deliberately dependency-light (serde, zeroize and base64, plus chrono and
-humantime for the protocol 5 helpers) so a GUI can depend on it without
+It is deliberately dependency-light (serde, zeroize and base64, plus jiff for
+the protocol 5 helpers) so a GUI can depend on it without
 inheriting the backend's HTTP/TLS/PKCS#11 stack.
 
 This crate is primarily useful to the GP Client project itself; it is published
