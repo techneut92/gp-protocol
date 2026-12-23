@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Dylan Westra
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
+use serde::de::value::{Error, StringDeserializer};
+use serde::de::IntoDeserializer;
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::auth::TunnelEngine;
 use crate::session::SessionInfo;
@@ -21,14 +23,25 @@ pub struct ConnectedInfo {
   pub skipped: Vec<SkippedGateway>,
   pub sign_in: SignInUse,
   /// Set by the backend: the engine that carries the tunnel. `None`: a backend
-  /// from before gp-protocol 1.8.0, which does not say.
-  #[serde(default)]
+  /// from before gp-protocol 1.8.0, which does not say, or an engine that this
+  /// version does not know.
+  #[serde(default, deserialize_with = "known_engine")]
   pub engine: Option<TunnelEngine>,
   /// Set by the backend: the engine it advises to choose instead of `engine`,
   /// which it is going to drop. `None`: no advice, also where a choice of the
-  /// client would change nothing.
-  #[serde(default)]
+  /// client would change nothing, or an engine that this version does not know.
+  #[serde(default, deserialize_with = "known_engine")]
   pub advised_engine: Option<TunnelEngine>,
+}
+
+/// The name of an engine from a later version is `None`, so that the state
+/// around it stays readable.
+fn known_engine<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<TunnelEngine>, D::Error> {
+  let name = Option::<String>::deserialize(deserializer)?;
+  Ok(name.and_then(|name| {
+    let name: StringDeserializer<Error> = name.into_deserializer();
+    TunnelEngine::deserialize(name).ok()
+  }))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

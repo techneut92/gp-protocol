@@ -1022,3 +1022,44 @@ fn unknown_fields_are_ignored() {
     }
   );
 }
+
+#[test]
+fn an_engine_of_a_later_version_leaves_the_state_readable() {
+  let read = |engine: &str, advised: &str| {
+    let mut json = serde_json::to_value(connected_info(Extension::None)).unwrap();
+    json["engine"] = serde_json::from_str(engine).unwrap();
+    json["advisedEngine"] = serde_json::from_str(advised).unwrap();
+    serde_json::from_value::<ConnectedInfo>(json)
+  };
+  let (native, openconnect) = (Some(TunnelEngine::Native), Some(TunnelEngine::Openconnect));
+  for (engine, advised, expected) in [
+    (r#""openconnect""#, r#""native""#, (openconnect, native)),
+    (r#""openconnect""#, r#""later""#, (openconnect, None)),
+    (r#""later""#, r#""native""#, (None, native)),
+    ("null", "null", (None, None)),
+  ] {
+    let info = read(engine, advised).unwrap();
+    assert_eq!((info.engine, info.advised_engine), expected, "{engine} {advised}");
+    let rest = ConnectedInfo {
+      engine: None,
+      advised_engine: None,
+      ..connected_info(Extension::None)
+    };
+    assert_eq!(
+      ConnectedInfo {
+        engine: None,
+        advised_engine: None,
+        ..info
+      },
+      rest
+    );
+  }
+  assert!(read("3", "null").is_err(), "no name at all");
+}
+
+#[test]
+fn a_request_for_an_unknown_engine_is_refused() {
+  let mut json = serde_json::to_value(tunnel_options()).unwrap();
+  json["engine"] = "later".into();
+  assert!(serde_json::from_value::<TunnelOptions>(json).is_err());
+}

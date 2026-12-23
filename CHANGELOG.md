@@ -11,7 +11,7 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `TunnelOptions.rekey` with `TunnelRekey`: when the native engine fetches new keys, at the gateway's interval, by the session's lifetime, at a fixed interval or never.
 - `Target.proxy` with `ProxyOptions`: an HTTP or SOCKS5 proxy for the probe, the sign-in and the tunnel. The password is a `Secret`; the URL never holds a user name or password. `Debug` shows neither of them, also when the URL has them.
 - `ConnectedInfo.engine`: the engine that carries the tunnel.
-- `ConnectedInfo.advised_engine`: the engine a backend advises to choose instead, when it is going to drop the one that runs.
+- `ConnectedInfo.advised_engine`: the engine a backend advises to choose instead, when it is going to drop the one that runs. In both fields the name of an engine that this version does not know reads as `None`.
 - `Failure.unsupported` and `SkippedGateway.unsupported`: why the native engine cannot serve a gateway, for the GUI to show.
 - `features`: the names a backend lists in its `Features` property, so that a GUI knows which of these options it reads.
 - The `wire_v6_1_7_0` tests: gp-protocol 1.7.0 and this version read each other's protocol 6 values. They use the published 1.7.0 crate as a dev-dependency and a frozen copy of its snapshot.
