@@ -67,7 +67,32 @@
     "userAgent": "PAN GlobalProtect",
     "clientVersion": null
   },
-  "sso": "embedded"
+  "sso": "embedded",
+  "proxy": {
+    "url": "http://proxy.example.com:3128",
+    "username": "proxy-user",
+    "password": "pr0xy-pw-0815"
+  }
+}
+
+## Target(no proxy)
+{
+  "server": "vpn.example.com",
+  "asGateway": false,
+  "clientCertificate": {
+    "kind": "pkcs11",
+    "uri": "pkcs11:token=PIV%20Card;id=%03",
+    "pin": "S3cr3t-PIN-4711"
+  },
+  "ignoreTlsErrors": false,
+  "profile": {
+    "os": "linux",
+    "osVersion": "Fedora 44",
+    "userAgent": "PAN GlobalProtect",
+    "clientVersion": null
+  },
+  "sso": "embedded",
+  "proxy": null
 }
 
 ## ProbeRequest
@@ -87,7 +112,12 @@
       "userAgent": "PAN GlobalProtect",
       "clientVersion": null
     },
-    "sso": "embedded"
+    "sso": "embedded",
+    "proxy": {
+      "url": "http://proxy.example.com:3128",
+      "username": "proxy-user",
+      "password": "pr0xy-pw-0815"
+    }
   }
 }
 
@@ -131,7 +161,8 @@
       "code": "clientCertificateRequired"
     },
     "detail": "received fatal alert: CertificateRequired",
-    "server": "vpn.example.com"
+    "server": "vpn.example.com",
+    "unsupported": null
   }
 }
 
@@ -205,6 +236,40 @@
 ## IpPreference::Ipv6
 "ipv6"
 
+## TunnelEngine::Openconnect
+"openconnect"
+
+## TunnelEngine::Native
+"native"
+
+## TunnelRekey::Openconnect
+"openconnect"
+
+## TunnelRekey::Lifetime
+"lifetime"
+
+## TunnelRekey::Off
+"off"
+
+## TunnelRekey::Seconds
+{
+  "seconds": 3600
+}
+
+## ProxyOptions
+{
+  "url": "http://proxy.example.com:3128",
+  "username": "proxy-user",
+  "password": "pr0xy-pw-0815"
+}
+
+## ProxyOptions(no sign-in)
+{
+  "url": "socks5://proxy.example.com:1080",
+  "username": null,
+  "password": null
+}
+
 ## TunnelOptions
 {
   "mtu": 1400,
@@ -220,7 +285,31 @@
   ],
   "hip": true,
   "gatewayIp": "ipv4",
-  "autoExtendSession": true
+  "autoExtendSession": true,
+  "engine": "native",
+  "rekey": {
+    "seconds": 3600
+  }
+}
+
+## TunnelOptions(no engine or rekey)
+{
+  "mtu": 1400,
+  "reconnectTimeoutSecs": 300,
+  "forceDpdSecs": 30,
+  "disableIpv6": true,
+  "noDtls": false,
+  "noXmlpost": false,
+  "localHostname": "workstation",
+  "vpncScript": "/usr/share/vpnc-scripts/vpnc-script",
+  "dnsDomains": [
+    "corp.example.com"
+  ],
+  "hip": true,
+  "gatewayIp": "ipv4",
+  "autoExtendSession": true,
+  "engine": null,
+  "rekey": null
 }
 
 ## ConnectAuthRequest
@@ -241,7 +330,12 @@
       "userAgent": "PAN GlobalProtect",
       "clientVersion": null
     },
-    "sso": "embedded"
+    "sso": "embedded",
+    "proxy": {
+      "url": "http://proxy.example.com:3128",
+      "username": "proxy-user",
+      "password": "pr0xy-pw-0815"
+    }
   },
   "credential": {
     "kind": "password",
@@ -266,7 +360,11 @@
     ],
     "hip": true,
     "gatewayIp": "ipv4",
-    "autoExtendSession": true
+    "autoExtendSession": true,
+    "engine": "native",
+    "rekey": {
+      "seconds": 3600
+    }
   }
 }
 
@@ -474,10 +572,12 @@
             "name": "EU-West",
             "address": "gw1.example.com"
           },
-          "reason": "unreachable"
+          "reason": "unreachable",
+          "unsupported": null
         }
       ],
-      "signIn": "issued"
+      "signIn": "issued",
+      "engine": "native"
     }
   }
 }
@@ -556,10 +656,12 @@
             "name": "EU-West",
             "address": "gw1.example.com"
           },
-          "reason": "unreachable"
+          "reason": "unreachable",
+          "unsupported": null
         }
       ],
-      "signIn": "issued"
+      "signIn": "issued",
+      "engine": "native"
     },
     "retry": 2,
     "givesUpAt": 1900000600
@@ -622,7 +724,8 @@
       "reason": "expired"
     },
     "detail": "invalid peer certificate: Expired",
-    "server": "vpn.example.com"
+    "server": "vpn.example.com",
+    "unsupported": null
   }
 }
 
@@ -635,7 +738,8 @@
       "code": "network"
     },
     "detail": "connection timed out",
-    "server": "vpn.example.com"
+    "server": "vpn.example.com",
+    "unsupported": null
   }
 }
 
@@ -656,7 +760,18 @@
     "code": "tlsHandshake"
   },
   "detail": "received fatal alert: HandshakeFailure",
-  "server": "vpn.example.com"
+  "server": "vpn.example.com",
+  "unsupported": null
+}
+
+## Failure(unsupported)
+{
+  "kind": {
+    "code": "tunnelFailed"
+  },
+  "detail": "The native tunnel engine cannot serve this gateway",
+  "server": "vpn.example.com",
+  "unsupported": "no common TLS version"
 }
 
 ## FailureKind::ServerCertificate
@@ -913,10 +1028,90 @@
         "name": "EU-West",
         "address": "gw1.example.com"
       },
-      "reason": "unreachable"
+      "reason": "unreachable",
+      "unsupported": null
     }
   ],
-  "signIn": "issued"
+  "signIn": "issued",
+  "engine": "native"
+}
+
+## ConnectedInfo(no engine)
+{
+  "portal": "vpn.example.com",
+  "gateway": {
+    "name": "US-East",
+    "address": "gw2.example.com"
+  },
+  "gateways": [
+    {
+      "name": "EU-West",
+      "address": "gw1.example.com"
+    },
+    {
+      "name": "US-East",
+      "address": "gw2.example.com"
+    }
+  ],
+  "establishedAt": 1900000000000,
+  "session": {
+    "expiresAt": 1900043200,
+    "lifetimeWarning": {
+      "priorSecs": 600,
+      "message": ""
+    },
+    "inactivityWarning": {
+      "priorSecs": 300,
+      "message": "You will be signed out when idle"
+    },
+    "adminLogoutMessage": null,
+    "canExtend": true,
+    "extension": {
+      "kind": "inProgress"
+    }
+  },
+  "tunnel": {
+    "interface": "tun0",
+    "ipv4": {
+      "address": "10.8.0.2",
+      "prefixLength": 32
+    },
+    "ipv6": {
+      "address": "fd00::2",
+      "prefixLength": 128
+    },
+    "gatewayIp": "203.0.113.10",
+    "dns": [
+      "10.8.0.53"
+    ],
+    "searchDomains": [
+      "corp.example.com"
+    ],
+    "splitDns": [
+      "corp.example.com"
+    ],
+    "includedRoutes": [
+      "10.0.0.0/8"
+    ],
+    "excludedRoutes": [
+      "10.99.0.0/16"
+    ],
+    "mtu": 1400,
+    "truncated": false
+  },
+  "transport": "esp",
+  "skipped": [
+    {
+      "gateway": {
+        "name": "EU-West",
+        "address": "gw1.example.com"
+      },
+      "reason": "unreachable",
+      "unsupported": null
+    }
+  ],
+  "signIn": "issued",
+  "engine": null
 }
 
 ## TunnelTransport::Negotiating
@@ -971,7 +1166,18 @@
     "name": "EU-West",
     "address": "gw1.example.com"
   },
-  "reason": "rejected"
+  "reason": "rejected",
+  "unsupported": null
+}
+
+## SkippedGateway(unsupported)
+{
+  "gateway": {
+    "name": "EU-West",
+    "address": "gw1.example.com"
+  },
+  "reason": "tunnelFailed",
+  "unsupported": "no common TLS version"
 }
 
 ## SkipReason::Rejected
@@ -1050,6 +1256,7 @@
       "code": "gatewayRejected"
     },
     "detail": "extension refused",
-    "server": "vpn.example.com"
+    "server": "vpn.example.com",
+    "unsupported": null
   }
 }

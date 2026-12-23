@@ -12,6 +12,12 @@ pub struct Failure {
   pub detail: String,
   /// The `host[:port]` the failure relates to.
   pub server: Option<String>,
+  /// Set by the backend, with `TunnelFailed` or `AllGatewaysFailed`, when the
+  /// native engine cannot serve a gateway: why, in English, for the GUI to show
+  /// with its advice to choose openconnect. `None`: any other failure, or a
+  /// backend from before gp-protocol 1.8.0.
+  #[serde(default)]
+  pub unsupported: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

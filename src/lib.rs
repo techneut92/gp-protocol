@@ -54,7 +54,7 @@ pub mod v5;
 
 pub use auth::{
   AuthCredential, AuthPrompt, AuthPromptKind, ConnectAuthRequest, GatewayMode, IpPreference, ProbeReply, ProbeRequest,
-  PromptAnswer, SavedSignIn, TunnelOptions,
+  PromptAnswer, SavedSignIn, TunnelEngine, TunnelOptions, TunnelRekey,
 };
 pub use connected::{
   ConnectedInfo, SignInUse, SkipReason, SkippedGateway, TunnelAddress, TunnelConfiguration, TunnelStatistics,
@@ -64,7 +64,7 @@ pub use failure::{CertificateReason, Failure, FailureKind, FileField, RejectedFi
 pub use secret::{Secret, SecretBytes, SecretTooLarge};
 pub use session::{Extension, SessionInfo, SessionWarning};
 pub use state::{AuthStep, DisconnectReason, Gateway, GatewayTry, ServiceState, VpnState};
-pub use target::{ClientCertificate, ClientOs, ClientProfile, SamlMethod, SsoMode, Target};
+pub use target::{ClientCertificate, ClientOs, ClientProfile, ProxyOptions, SamlMethod, SsoMode, Target};
 
 #[cfg(test)]
 mod tests {

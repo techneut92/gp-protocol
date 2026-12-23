@@ -15,10 +15,12 @@ use serde_json::Value;
 const PIN: &str = "S3cr3t-PIN-4711";
 const PASSWORD: &str = "hunter2-pw";
 const COOKIE: &str = "cookie-ABCDEF";
+const PROXY_PASSWORD: &str = "pr0xy-pw-0815";
 const CERTIFICATE: &[u8] = b"certificate:cookie-ABCDEF";
 const KEY: &[u8] = b"key:S3cr3t-PIN-4711";
 const SAML_REQUEST: &str = "SAMLRequest=SAML-REQUEST-SENTINEL";
 const PORTAL: &str = "vpn.example.com";
+const UNSUPPORTED: &str = "no common TLS version";
 
 /// The samples of an enum, checked to hold every variant: the `match` stops
 /// compiling when a variant is added, and a pattern without a sample fails.
@@ -85,6 +87,7 @@ fn failure(kind: FailureKind, detail: &str) -> Failure {
     kind,
     detail: detail.to_string(),
     server: Some(PORTAL.to_string()),
+    unsupported: None,
   }
 }
 
@@ -116,6 +119,7 @@ fn target(client_certificate: Option<ClientCertificate>) -> Target {
       client_version: None,
     },
     sso: SsoMode::Embedded,
+    proxy: Some(proxy_options()),
   }
 }
 
@@ -164,6 +168,14 @@ fn credentials() -> Vec<AuthCredential> {
   )
 }
 
+fn proxy_options() -> ProxyOptions {
+  ProxyOptions {
+    url: "http://proxy.example.com:3128".to_string(),
+    username: Some("proxy-user".to_string()),
+    password: Some(Secret::new(PROXY_PASSWORD)),
+  }
+}
+
 fn tunnel_options() -> TunnelOptions {
   TunnelOptions {
     mtu: 1400,
@@ -178,6 +190,8 @@ fn tunnel_options() -> TunnelOptions {
     hip: true,
     gateway_ip: IpPreference::Ipv4,
     auto_extend_session: true,
+    engine: Some(TunnelEngine::Native),
+    rekey: Some(TunnelRekey::Seconds(3600)),
   }
 }
 
@@ -263,8 +277,10 @@ fn connected_info(extension: Extension) -> ConnectedInfo {
     skipped: vec![SkippedGateway {
       gateway: gateway(1),
       reason: SkipReason::Unreachable,
+      unsupported: None,
     }],
     sign_in: SignInUse::Issued,
+    engine: Some(TunnelEngine::Native),
   }
 }
 
@@ -438,6 +454,13 @@ fn samples() -> Vec<Sample> {
   all.push(sample("ClientProfile", &target(None).profile));
   all.push(sample("Target", &target(Some(pkcs11()))));
   all.push(sample(
+    "Target(no proxy)",
+    &Target {
+      proxy: None,
+      ..target(Some(pkcs11()))
+    },
+  ));
+  all.push(sample(
     "ProbeRequest",
     &ProbeRequest {
       target: target(Some(pkcs11())),
@@ -505,7 +528,50 @@ fn samples() -> Vec<Sample> {
       vec![IpPreference::Auto, IpPreference::Ipv4, IpPreference::Ipv6]
     ),
   ));
+  all.extend(variants(
+    "TunnelEngine",
+    every_variant!(
+      TunnelEngine,
+      [TunnelEngine::Openconnect, TunnelEngine::Native],
+      vec![TunnelEngine::Openconnect, TunnelEngine::Native]
+    ),
+  ));
+  all.extend(variants(
+    "TunnelRekey",
+    every_variant!(
+      TunnelRekey,
+      [
+        TunnelRekey::Openconnect,
+        TunnelRekey::Lifetime,
+        TunnelRekey::Off,
+        TunnelRekey::Seconds(_),
+      ],
+      vec![
+        TunnelRekey::Openconnect,
+        TunnelRekey::Lifetime,
+        TunnelRekey::Off,
+        TunnelRekey::Seconds(3600),
+      ]
+    ),
+  ));
+  all.push(sample("ProxyOptions", &proxy_options()));
+  all.push(sample(
+    "ProxyOptions(no sign-in)",
+    &ProxyOptions {
+      url: "socks5://proxy.example.com:1080".to_string(),
+      username: None,
+      password: None,
+    },
+  ));
   all.push(sample("TunnelOptions", &tunnel_options()));
+  all.push(sample(
+    "TunnelOptions(no engine or rekey)",
+    &TunnelOptions {
+      engine: None,
+      rekey: None,
+      ..tunnel_options()
+    },
+  ));
   all.push(sample("ConnectAuthRequest", &connect_request()));
   all.extend(variants(
     "PromptAnswer",
@@ -560,6 +626,16 @@ fn samples() -> Vec<Sample> {
   all.push(sample(
     "Failure",
     &failure(FailureKind::TlsHandshake, "received fatal alert: HandshakeFailure"),
+  ));
+  all.push(sample(
+    "Failure(unsupported)",
+    &Failure {
+      unsupported: Some(UNSUPPORTED.to_string()),
+      ..failure(
+        FailureKind::TunnelFailed,
+        "The native tunnel engine cannot serve this gateway",
+      )
+    },
   ));
   all.extend(variants(
     "FailureKind",
@@ -686,6 +762,13 @@ fn samples() -> Vec<Sample> {
     ),
   ));
   all.push(sample("ConnectedInfo", &connected_info(Extension::InProgress)));
+  all.push(sample(
+    "ConnectedInfo(no engine)",
+    &ConnectedInfo {
+      engine: None,
+      ..connected_info(Extension::InProgress)
+    },
+  ));
   all.extend(variants(
     "TunnelTransport",
     every_variant!(
@@ -707,6 +790,15 @@ fn samples() -> Vec<Sample> {
     &SkippedGateway {
       gateway: gateway(1),
       reason: SkipReason::Rejected,
+      unsupported: None,
+    },
+  ));
+  all.push(sample(
+    "SkippedGateway(unsupported)",
+    &SkippedGateway {
+      gateway: gateway(1),
+      reason: SkipReason::TunnelFailed,
+      unsupported: Some(UNSUPPORTED.to_string()),
     },
   ));
   all.extend(variants(
@@ -807,7 +899,7 @@ fn every_object_key_is_camel_case() {
 }
 
 fn secret_forms() -> Vec<String> {
-  let mut forms: Vec<String> = [PIN, PASSWORD, COOKIE].map(String::from).into();
+  let mut forms: Vec<String> = [PIN, PASSWORD, COOKIE, PROXY_PASSWORD].map(String::from).into();
   for bytes in [CERTIFICATE, KEY] {
     forms.push(STANDARD.encode(bytes));
     forms.push(format!("{:?}", &bytes[..6]).trim_matches(['[', ']']).to_string());
@@ -827,6 +919,20 @@ fn debug_prints_no_secret() {
         sample.debug
       );
     }
+  }
+}
+
+#[test]
+fn debug_leaves_out_a_sign_in_in_the_proxy_url() {
+  let proxy = ProxyOptions {
+    url: format!("http://proxy-user:p@{PROXY_PASSWORD}@proxy.example.com:3128"),
+    username: None,
+    password: None,
+  };
+  let debug = format!("{proxy:?}");
+  assert!(debug.contains("<redacted>@proxy.example.com:3128"), "{debug}");
+  for part in ["proxy-user", "p@", PROXY_PASSWORD] {
+    assert!(!debug.contains(part), "Debug prints {part:?}: {debug}");
   }
 }
 
@@ -876,7 +982,7 @@ fn design_wire_examples() {
         reason: disconnect_reasons().remove(4),
       },
     },
-    r#"{"attempt":7,"state":{"kind":"disconnected","reason":{"kind":"failed","failure":{"kind":{"code":"serverCertificate","reason":"expired"},"detail":"invalid peer certificate: Expired","server":"vpn.example.com"}}}}"#,
+    r#"{"attempt":7,"state":{"kind":"disconnected","reason":{"kind":"failed","failure":{"kind":{"code":"serverCertificate","reason":"expired"},"detail":"invalid peer certificate: Expired","server":"vpn.example.com","unsupported":null}}}}"#,
   );
   assert_wire(
     ProbeReply::Error {
@@ -885,7 +991,7 @@ fn design_wire_examples() {
         "received fatal alert: CertificateRequired",
       ),
     },
-    r#"{"kind":"error","failure":{"kind":{"code":"clientCertificateRequired"},"detail":"received fatal alert: CertificateRequired","server":"vpn.example.com"}}"#,
+    r#"{"kind":"error","failure":{"kind":{"code":"clientCertificateRequired"},"detail":"received fatal alert: CertificateRequired","server":"vpn.example.com","unsupported":null}}"#,
   );
   assert_wire(
     PromptAnswer::Gateway {

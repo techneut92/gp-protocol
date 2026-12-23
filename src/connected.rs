@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::auth::TunnelEngine;
 use crate::session::SessionInfo;
 use crate::state::Gateway;
 
@@ -19,6 +20,10 @@ pub struct ConnectedInfo {
   pub transport: TunnelTransport,
   pub skipped: Vec<SkippedGateway>,
   pub sign_in: SignInUse,
+  /// Set by the backend: the engine that carries the tunnel. `None`: a backend
+  /// from before gp-protocol 1.8.0, which does not say.
+  #[serde(default)]
+  pub engine: Option<TunnelEngine>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -44,7 +49,7 @@ pub struct TunnelConfiguration {
   pub interface: String,
   pub ipv4: Option<TunnelAddress>,
   pub ipv6: Option<TunnelAddress>,
-  /// The gateway address actually used.
+  /// The gateway address actually used, or the proxy's if there is one.
   pub gateway_ip: String,
   pub dns: Vec<String>,
   pub search_domains: Vec<String>,
@@ -66,6 +71,14 @@ impl TunnelConfiguration {
 pub struct SkippedGateway {
   pub gateway: Gateway,
   pub reason: SkipReason,
+  /// Set by the backend, with `TunnelFailed`, when the native engine cannot
+  /// serve this gateway: why, as in [`Failure::unsupported`]. `None`: the
+  /// gateway was skipped for another reason, or the backend is from before
+  /// gp-protocol 1.8.0.
+  ///
+  /// [`Failure::unsupported`]: crate::Failure::unsupported
+  #[serde(default)]
+  pub unsupported: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
