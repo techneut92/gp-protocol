@@ -1,0 +1,396 @@
+# gp-protocol envelope on a pipe, protocol 6..=6
+# Generated: UPDATE_WIRE_SNAPSHOT=1 cargo test --test wire_pipe
+
+## Request::Hello
+{
+  "id": 7,
+  "method": "Hello",
+  "params": {
+    "range": [
+      6,
+      6
+    ]
+  }
+}
+
+## Reply::Hello
+{
+  "id": 7,
+  "result": {
+    "range": [
+      6,
+      6
+    ],
+    "version": "1.8.0 (abc1234)",
+    "features": [
+      "tunnelEngine",
+      "proxy"
+    ]
+  }
+}
+
+## Request::Probe
+{
+  "id": 7,
+  "method": "Probe",
+  "params": {
+    "target": {
+      "server": "vpn.example.com",
+      "asGateway": false,
+      "clientCertificate": {
+        "kind": "pkcs11",
+        "uri": "pkcs11:token=PIV%20Card;id=%03",
+        "pin": "S3cr3t-PIN-4711"
+      },
+      "ignoreTlsErrors": false,
+      "profile": {
+        "os": "linux",
+        "osVersion": "Fedora 44",
+        "userAgent": "PAN GlobalProtect",
+        "clientVersion": null
+      },
+      "sso": "embedded",
+      "proxy": {
+        "url": "http://proxy.example.com:3128",
+        "username": "proxy-user",
+        "password": "pr0xy-pw-0815"
+      }
+    }
+  }
+}
+
+## Reply::Probe
+{
+  "id": 7,
+  "result": {
+    "kind": "prompt",
+    "prompt": {
+      "kind": "saml",
+      "samlRequest": "SAMLRequest=SAML-REQUEST-SENTINEL",
+      "samlMethod": "REDIRECT",
+      "supportsBrowser": true
+    }
+  }
+}
+
+## Request::ConnectAuth
+{
+  "id": 7,
+  "method": "ConnectAuth",
+  "params": {
+    "target": {
+      "server": "vpn.example.com",
+      "asGateway": false,
+      "clientCertificate": {
+        "kind": "file",
+        "certificate": "Y2VydGlmaWNhdGU6Y29va2llLUFCQ0RFRg==",
+        "key": "a2V5OlMzY3IzdC1QSU4tNDcxMQ==",
+        "keyPassword": "hunter2-pw"
+      },
+      "ignoreTlsErrors": false,
+      "profile": {
+        "os": "linux",
+        "osVersion": "Fedora 44",
+        "userAgent": "PAN GlobalProtect",
+        "clientVersion": null
+      },
+      "sso": "embedded",
+      "proxy": {
+        "url": "http://proxy.example.com:3128",
+        "username": "proxy-user",
+        "password": "pr0xy-pw-0815"
+      }
+    },
+    "credential": {
+      "kind": "password",
+      "username": "alice",
+      "password": "hunter2-pw"
+    },
+    "gateway": {
+      "mode": "auto"
+    },
+    "rememberSignIn": true,
+    "tunnel": {
+      "mtu": 1400,
+      "reconnectTimeoutSecs": 300,
+      "forceDpdSecs": 30,
+      "disableIpv6": true,
+      "noDtls": false,
+      "noXmlpost": false,
+      "localHostname": "workstation",
+      "vpncScript": "/usr/share/vpnc-scripts/vpnc-script",
+      "dnsDomains": [
+        "corp.example.com"
+      ],
+      "hip": true,
+      "gatewayIp": "ipv4",
+      "autoExtendSession": true,
+      "engine": "native",
+      "rekey": {
+        "seconds": 3600
+      }
+    }
+  }
+}
+
+## Reply::ConnectAuth
+{
+  "id": 7,
+  "result": 3
+}
+
+## Request::Disconnect
+{
+  "id": 7,
+  "method": "Disconnect",
+  "params": null
+}
+
+## Reply::Disconnect
+{
+  "id": 7,
+  "result": null
+}
+
+## Request::Answer
+{
+  "id": 7,
+  "method": "Answer",
+  "params": {
+    "promptId": 41,
+    "answer": {
+      "kind": "credential",
+      "credential": {
+        "kind": "password",
+        "username": "alice",
+        "password": "hunter2-pw"
+      }
+    }
+  }
+}
+
+## Reply::Answer
+{
+  "id": 7,
+  "result": null
+}
+
+## Request::ExtendSession
+{
+  "id": 7,
+  "method": "ExtendSession",
+  "params": null
+}
+
+## Reply::ExtendSession
+{
+  "id": 7,
+  "result": null
+}
+
+## Request::TakeIssuedSignIn
+{
+  "id": 7,
+  "method": "TakeIssuedSignIn",
+  "params": 3
+}
+
+## Reply::TakeIssuedSignIn
+{
+  "id": 7,
+  "result": {
+    "server": "vpn.example.com",
+    "username": "alice",
+    "hostId": "6f1e3c2a-host",
+    "lastGateway": {
+      "name": "EU-West",
+      "address": "gw1.example.com"
+    },
+    "userAuthCookie": "cookie-ABCDEF",
+    "prelogonUserAuthCookie": "cookie-ABCDEF"
+  }
+}
+
+## Request::PromptDetails
+{
+  "id": 7,
+  "method": "PromptDetails",
+  "params": 41
+}
+
+## Reply::PromptDetails
+{
+  "id": 7,
+  "result": {
+    "kind": "saml",
+    "samlRequest": "SAMLRequest=SAML-REQUEST-SENTINEL",
+    "samlMethod": "REDIRECT",
+    "supportsBrowser": true
+  }
+}
+
+## Request::State
+{
+  "id": 7,
+  "method": "State",
+  "params": null
+}
+
+## Reply::State
+{
+  "id": 7,
+  "result": {
+    "attempt": 7,
+    "state": {
+      "kind": "authRequired",
+      "promptId": 42,
+      "portal": "vpn.example.com",
+      "gateway": {
+        "name": "EU-West",
+        "address": "gw1.example.com"
+      },
+      "promptKind": "saml",
+      "rejected": false
+    }
+  }
+}
+
+## Request::Statistics
+{
+  "id": 7,
+  "method": "Statistics",
+  "params": null
+}
+
+## Reply::Statistics
+{
+  "id": 7,
+  "result": {
+    "rxBytes": 1048576,
+    "txBytes": 262144,
+    "rxPackets": 900,
+    "txPackets": 450,
+    "ageMs": 1200
+  }
+}
+
+## Request::VpncScripts
+{
+  "id": 7,
+  "method": "VpncScripts",
+  "params": null
+}
+
+## Reply::VpncScripts
+{
+  "id": 7,
+  "result": [
+    "/usr/share/vpnc-scripts/vpnc-script"
+  ]
+}
+
+## Reply::Statistics(none)
+{
+  "id": 7,
+  "result": null
+}
+
+## Reply(error NotAuthorized)
+{
+  "id": 7,
+  "error": {
+    "code": "NotAuthorized",
+    "message": "Not authorised to manage the VPN"
+  }
+}
+
+## Reply(error Busy)
+{
+  "id": 7,
+  "error": {
+    "code": "Busy",
+    "message": "An attempt is running"
+  }
+}
+
+## Reply(error NotController)
+{
+  "id": 7,
+  "error": {
+    "code": "NotController",
+    "message": "Only the caller that started the attempt may do this"
+  }
+}
+
+## Reply(error StalePrompt)
+{
+  "id": 7,
+  "error": {
+    "code": "StalePrompt",
+    "message": "Prompt 40 is not the current one"
+  }
+}
+
+## Reply(error InvalidRequest)
+{
+  "id": 7,
+  "error": {
+    "code": "InvalidRequest",
+    "message": "invalid ProbeRequest: Data at line 1 column 20"
+  }
+}
+
+## Reply(error Rejected)
+{
+  "id": 7,
+  "error": {
+    "code": "Rejected",
+    "message": "{\"kind\":{\"code\":\"tlsHandshake\"},\"detail\":\"received fatal alert: HandshakeFailure\",\"server\":\"vpn.example.com\",\"unsupported\":null}"
+  }
+}
+
+## Reply(error NotConnected)
+{
+  "id": 7,
+  "error": {
+    "code": "NotConnected",
+    "message": "No tunnel is up"
+  }
+}
+
+## Reply(error NotAllowed)
+{
+  "id": 7,
+  "error": {
+    "code": "NotAllowed",
+    "message": "The portal does not allow extending this session"
+  }
+}
+
+## Reply(error Internal)
+{
+  "id": 7,
+  "error": {
+    "code": "Internal",
+    "message": "request check failed"
+  }
+}
+
+## Event::StateChanged
+{
+  "event": "StateChanged",
+  "data": {
+    "attempt": 7,
+    "state": {
+      "kind": "authRequired",
+      "promptId": 42,
+      "portal": "vpn.example.com",
+      "gateway": {
+        "name": "EU-West",
+        "address": "gw1.example.com"
+      },
+      "promptKind": "saml",
+      "rejected": false
+    }
+  }
+}

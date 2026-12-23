@@ -19,6 +19,6 @@ serde = { version = "1.0.230", features = ["derive"] }
 zeroize = { version = "1.9.2", features = ["derive"] }
 
 [dev-dependencies]
-serde_json = "1.0.157"
+serde_json = { version = "1.0.157", features = ["raw_value"] }
 # The reader and writer that tests/wire_v6_1_7_0.rs compares with.
 gp-protocol-1-7 = { package = "gp-protocol", version = "=1.7.0" }

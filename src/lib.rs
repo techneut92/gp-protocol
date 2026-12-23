@@ -5,7 +5,8 @@
 //! privileged backend (`gpservice`).
 //!
 //! The crate root holds wire protocol 6. [`v5`] holds protocol 5, the
-//! gp-protocol 1.6.0 types, frozen, so one backend can serve both.
+//! gp-protocol 1.6.0 types, frozen, so one backend can serve both. [`pipe`]
+//! holds the envelope of protocol 6 where a named pipe takes the place of D-Bus.
 //!
 //! ## Wire versioning
 //! Each side advertises the range of protocol versions it speaks and calls
@@ -45,6 +46,7 @@ mod auth;
 mod connected;
 mod failure;
 pub mod features;
+pub mod pipe;
 mod secret;
 mod session;
 mod state;
