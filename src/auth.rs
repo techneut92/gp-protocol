@@ -117,14 +117,14 @@ pub enum TunnelEngine {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TunnelRekey {
-  /// The gateway's `<timeout>` minus 60 seconds, as openconnect.
-  Openconnect,
+  /// At the interval the gateway gives: its `<timeout>` minus 60 seconds.
+  Gateway,
   /// The gateway's `<lifetime>` minus 60 seconds.
   Lifetime,
   /// No timed rekey.
   Off,
   /// A fixed interval, whatever the gateway says. The backend takes 60 to
-  /// 86400, and uses `Openconnect` for any other value.
+  /// 86400, and uses `Gateway` for any other value.
   Seconds(u32),
 }
 
@@ -153,7 +153,7 @@ pub struct TunnelOptions {
   #[serde(default)]
   pub engine: Option<TunnelEngine>,
   /// Set by the GUI when the user chose a policy. `None`: the one in the
-  /// backend's configuration file, or else `Openconnect`.
+  /// backend's configuration file, or else `Gateway`.
   #[serde(default)]
   pub rekey: Option<TunnelRekey>,
 }

@@ -242,8 +242,8 @@
 ## TunnelEngine::Native
 "native"
 
-## TunnelRekey::Openconnect
-"openconnect"
+## TunnelRekey::Gateway
+"gateway"
 
 ## TunnelRekey::Lifetime
 "lifetime"

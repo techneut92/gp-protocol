@@ -542,13 +542,13 @@ fn samples() -> Vec<Sample> {
     every_variant!(
       TunnelRekey,
       [
-        TunnelRekey::Openconnect,
+        TunnelRekey::Gateway,
         TunnelRekey::Lifetime,
         TunnelRekey::Off,
         TunnelRekey::Seconds(_),
       ],
       vec![
-        TunnelRekey::Openconnect,
+        TunnelRekey::Gateway,
         TunnelRekey::Lifetime,
         TunnelRekey::Off,
         TunnelRekey::Seconds(3600),

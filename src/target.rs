@@ -55,7 +55,8 @@ pub struct ClientProfile {
   pub client_version: Option<String>,
 }
 
-/// A proxy for the sign-in and the tunnel of an attempt, with either engine.
+/// A proxy for the sign-in and the tunnel of an attempt. Only the native engine
+/// connects through one.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProxyOptions {
