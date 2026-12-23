@@ -44,6 +44,7 @@ pub fn negotiate(peer_min: u32, peer_max: u32) -> Compat {
 mod auth;
 mod connected;
 mod failure;
+pub mod features;
 mod secret;
 mod session;
 mod state;
@@ -69,6 +70,11 @@ pub use target::{ClientCertificate, ClientOs, ClientProfile, ProxyOptions, SamlM
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn feature_names_are_wire_format() {
+    assert_eq!([features::TUNNEL_ENGINE, features::PROXY], ["tunnelEngine", "proxy"]);
+  }
 
   #[test]
   fn negotiate_table() {

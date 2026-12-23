@@ -12,6 +12,7 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Target.proxy` with `ProxyOptions`: an HTTP or SOCKS5 proxy for the probe, the sign-in and the tunnel. The password is a `Secret`; the URL never holds a user name or password, and `Debug` leaves them out of one that does.
 - `ConnectedInfo.engine`: the engine that carries the tunnel.
 - `Failure.unsupported` and `SkippedGateway.unsupported`: why the native engine cannot serve a gateway, for the GUI to show.
+- `features`: the names a backend lists in its `Features` property, so that a GUI knows which of these options it reads.
 - The `wire_v6_1_7_0` tests: gp-protocol 1.7.0 and this version read each other's protocol 6 values. They use the published 1.7.0 crate as a dev-dependency and a frozen copy of its snapshot.
 
 ### Changed
