@@ -98,6 +98,14 @@ fn pkcs11() -> ClientCertificate {
   }
 }
 
+fn smart_card() -> ClientCertificate {
+  ClientCertificate::SmartCard {
+    container: "card-key-1".to_string(),
+    chain: vec![SecretBytes::new(CERTIFICATE.to_vec()).unwrap()],
+    pin: Some(Secret::new(PIN)),
+  }
+}
+
 fn certificate_file() -> ClientCertificate {
   ClientCertificate::File {
     certificate: SecretBytes::new(CERTIFICATE.to_vec()).unwrap(),
@@ -448,8 +456,12 @@ fn samples() -> Vec<Sample> {
     "ClientCertificate",
     every_variant!(
       ClientCertificate,
-      [ClientCertificate::Pkcs11 { .. }, ClientCertificate::File { .. }],
-      vec![pkcs11(), certificate_file()]
+      [
+        ClientCertificate::Pkcs11 { .. },
+        ClientCertificate::SmartCard { .. },
+        ClientCertificate::File { .. },
+      ],
+      vec![pkcs11(), smart_card(), certificate_file()]
     ),
   ));
   all.push(sample("ClientProfile", &target(None).profile));

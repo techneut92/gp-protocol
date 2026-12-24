@@ -37,6 +37,15 @@ pub enum SamlMethod {
 pub enum ClientCertificate {
   /// `uri` carries no `pin-*` or `module-*` attribute; the PIN travels in `pin`.
   Pkcs11 { uri: String, pin: Option<Secret> },
+  /// One whose key is on a smart card, as Windows lists it. For a backend on Windows.
+  SmartCard {
+    /// The name of the key at the provider of Windows for smart cards.
+    container: String,
+    /// In DER: the certificate, then those that lead towards the root, which is
+    /// left out.
+    chain: Vec<SecretBytes>,
+    pin: Option<Secret>,
+  },
   File {
     certificate: SecretBytes,
     key: Option<SecretBytes>,
