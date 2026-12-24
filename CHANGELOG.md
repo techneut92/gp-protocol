@@ -5,8 +5,28 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-24
+
+A tunnel engine of its own in gpservice, for GP Client 2.1.0 and gpservice 1.8.0. The wire protocol stays 6.
+
+### Added
+
+- `TunnelOptions.engine` with `TunnelEngine`: the tunnel engine a connection asks for, openconnect or the backend's native one.
+- `TunnelOptions.rekey` with `TunnelRekey`: when the native engine fetches new keys, at the gateway's interval, by the session's lifetime, at a fixed interval or never.
+- `Target.proxy` with `ProxyOptions`: an HTTP or SOCKS5 proxy for the probe, the sign-in and the tunnel. The password is a `Secret`; the URL never holds a user name or password. `Debug` shows neither of them, also when the URL has them.
+- `ConnectedInfo.engine`: the engine that carries the tunnel.
+- `ConnectedInfo.advised_engine`: the engine a backend advises to choose instead, when it is going to drop the one that runs. In both fields the name of an engine that this version does not know reads as `None`.
+- `Failure.unsupported` and `SkippedGateway.unsupported`: why the native engine cannot serve a gateway, for the GUI to show.
+- `features`: the names a backend lists in its `Features` property, so that a GUI knows which of these options it reads.
+- The `wire_v6_1_7_0` tests: gp-protocol 1.7.0 and this version read each other's protocol 6 values. They use the published 1.7.0 crate as a dev-dependency and a frozen copy of its snapshot.
+
+### Changed
+
+- Every new field is optional and the wire protocol stays 6: in a value from gp-protocol 1.7.0 they read as `None`, and 1.7.0 ignores them. Code that builds `Target`, `TunnelOptions`, `ConnectedInfo`, `Failure` or `SkippedGateway` with a struct literal has to add them.
+
 ### Fixed
 
+- The README names the current dependencies; chrono and humantime went in 1.7.0.
 - The README links to the GP Client and gpservice repositories; the GP Client link went to the backend, under its old name.
 
 ## [1.7.0] - 2026-12-11

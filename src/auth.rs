@@ -94,7 +94,8 @@ pub enum GatewayMode {
   Fixed { address: String },
 }
 
-/// The address family openconnect uses to reach the gateway.
+/// The address family the tunnel engine uses to reach the gateway, or the proxy
+/// if there is one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum IpPreference {
@@ -103,12 +104,36 @@ pub enum IpPreference {
   Ipv6,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TunnelEngine {
+  Openconnect,
+  /// The backend's own engine.
+  Native,
+}
+
+/// When the native engine fetches new keys while the tunnel runs. openconnect
+/// ignores it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TunnelRekey {
+  /// At the interval the gateway gives: its `<timeout>` minus 60 seconds.
+  Gateway,
+  /// The gateway's `<lifetime>` minus 60 seconds.
+  Lifetime,
+  /// No timed rekey.
+  Off,
+  /// A fixed interval, whatever the gateway says. The backend takes 60 to
+  /// 86400, and uses `Gateway` for any other value.
+  Seconds(u32),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TunnelOptions {
-  /// 0: openconnect's default.
+  /// 0: the tunnel engine's default.
   pub mtu: u32,
-  /// openconnect's reconnect timeout; 0: its default.
+  /// The tunnel engine's reconnect timeout; 0: its default.
   pub reconnect_timeout_secs: u32,
   /// 0: off.
   pub force_dpd_secs: u32,
@@ -122,6 +147,15 @@ pub struct TunnelOptions {
   pub hip: bool,
   pub gateway_ip: IpPreference,
   pub auto_extend_session: bool,
+  /// Set by the GUI when the user chose an engine. `None`: the backend decides,
+  /// by its configuration file or else its default engine. That file can also
+  /// forbid the native engine; openconnect then runs, whatever this says.
+  #[serde(default)]
+  pub engine: Option<TunnelEngine>,
+  /// Set by the GUI when the user chose a policy. `None`: the one in the
+  /// backend's configuration file, or else `Gateway`.
+  #[serde(default)]
+  pub rekey: Option<TunnelRekey>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

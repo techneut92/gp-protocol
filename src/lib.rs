@@ -44,6 +44,7 @@ pub fn negotiate(peer_min: u32, peer_max: u32) -> Compat {
 mod auth;
 mod connected;
 mod failure;
+pub mod features;
 mod secret;
 mod session;
 mod state;
@@ -54,7 +55,7 @@ pub mod v5;
 
 pub use auth::{
   AuthCredential, AuthPrompt, AuthPromptKind, ConnectAuthRequest, GatewayMode, IpPreference, ProbeReply, ProbeRequest,
-  PromptAnswer, SavedSignIn, TunnelOptions,
+  PromptAnswer, SavedSignIn, TunnelEngine, TunnelOptions, TunnelRekey,
 };
 pub use connected::{
   ConnectedInfo, SignInUse, SkipReason, SkippedGateway, TunnelAddress, TunnelConfiguration, TunnelStatistics,
@@ -64,11 +65,16 @@ pub use failure::{CertificateReason, Failure, FailureKind, FileField, RejectedFi
 pub use secret::{Secret, SecretBytes, SecretTooLarge};
 pub use session::{Extension, SessionInfo, SessionWarning};
 pub use state::{AuthStep, DisconnectReason, Gateway, GatewayTry, ServiceState, VpnState};
-pub use target::{ClientCertificate, ClientOs, ClientProfile, SamlMethod, SsoMode, Target};
+pub use target::{ClientCertificate, ClientOs, ClientProfile, ProxyOptions, SamlMethod, SsoMode, Target};
 
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn feature_names_are_wire_format() {
+    assert_eq!([features::TUNNEL_ENGINE, features::PROXY], ["tunnelEngine", "proxy"]);
+  }
 
   #[test]
   fn negotiate_table() {
