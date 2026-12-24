@@ -107,13 +107,14 @@ pub enum IpPreference {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TunnelEngine {
+  /// Backends up to 1.8.0 have it. A later one runs its own engine for this too
+  /// and says so in [`ConnectedInfo::advised_engine`](crate::ConnectedInfo::advised_engine).
   Openconnect,
   /// The backend's own engine.
   Native,
 }
 
-/// When the native engine fetches new keys while the tunnel runs. openconnect
-/// ignores it.
+/// When the backend's own engine fetches new keys while the tunnel runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TunnelRekey {
@@ -147,13 +148,13 @@ pub struct TunnelOptions {
   pub hip: bool,
   pub gateway_ip: IpPreference,
   pub auto_extend_session: bool,
-  /// Set by the GUI when the user chose an engine. `None`: the backend decides,
-  /// by its configuration file or else its default engine. That file can also
-  /// forbid the native engine; openconnect then runs, whatever this says.
+  /// Set by the GUI when the user chose an engine, for a backend up to 1.8.0. A
+  /// later one has only its own. `None`: the backend decides.
   #[serde(default)]
   pub engine: Option<TunnelEngine>,
   /// Set by the GUI when the user chose a policy. `None`: the one in the
-  /// backend's configuration file, or else `Gateway`.
+  /// backend's configuration file, or else its default. Since 1.8.0 that is new
+  /// keys only after ESP was lost.
   #[serde(default)]
   pub rekey: Option<TunnelRekey>,
 }
