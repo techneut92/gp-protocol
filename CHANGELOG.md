@@ -5,6 +5,10 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-24
+
+A tunnel engine of its own in gpservice, for GP Client 2.1.0 and gpservice 1.8.0. The wire protocol stays 6.
+
 ### Added
 
 - `TunnelOptions.engine` with `TunnelEngine`: the tunnel engine a connection asks for, openconnect or the backend's native one.
