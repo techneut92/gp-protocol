@@ -3,7 +3,9 @@
 All notable changes to this crate are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.9.0] - 2026-12-25
+
+The messages of protocol 6 on a named pipe and the smart card of Windows, for a gpservice and a GP Client on Windows. The wire protocol stays 6.
 
 ### Added
 
