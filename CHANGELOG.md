@@ -3,7 +3,19 @@
 All notable changes to this crate are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.9.0] - 2026-12-25
+
+The messages of protocol 6 on a named pipe and the smart card of Windows, for a gpservice and a GP Client on Windows. The wire protocol stays 6.
+
+### Added
+
+- `ClientCertificate::SmartCard`: a certificate whose key is on a smart card, as Windows lists it, with the name of the key, the chain and the PIN. Only a backend on Windows takes it, and 1.8.0 and older refuse a request with it.
+- `pipe`: the envelope of protocol 6 on a named pipe, for a backend on Windows. `Request`, `Reply`, `Event` and `Error` carry the names of the D-Bus interface, `Hello` takes the place of its properties, and `MAX_FRAME_LEN` is the limit of a frame. Types only, without a transport. `Debug` leaves out what they hold.
+- The `wire_pipe` snapshot with the request and the reply of every method, every error code and the event, and tests that the hello keeps its shape, that names of a later version are read, and that reading copies no secret out of the frame.
+
+### Changed
+
+- The documentation of `TunnelEngine`, `TunnelOptions.engine`, `TunnelOptions.rekey`, `ConnectedInfo.advised_engine` and `unsupported` says what a backend after 1.8.0 does, which has only its own engine. The types stay the same.
 
 ## [1.8.0] - 2026-12-24
 

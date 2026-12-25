@@ -27,9 +27,9 @@ pub struct ConnectedInfo {
   /// version does not know.
   #[serde(default, deserialize_with = "known_engine")]
   pub engine: Option<TunnelEngine>,
-  /// Set by the backend: the engine it advises to choose instead of `engine`,
-  /// which it is going to drop. `None`: no advice, also where a choice of the
-  /// client would change nothing, or an engine that this version does not know.
+  /// Set by the backend: the engine to choose in place of the one that was asked
+  /// for, which it no longer has or is going to drop. `None`: no advice, or an
+  /// engine that this version does not know.
   #[serde(default, deserialize_with = "known_engine")]
   pub advised_engine: Option<TunnelEngine>,
 }
@@ -89,7 +89,7 @@ impl TunnelConfiguration {
 pub struct SkippedGateway {
   pub gateway: Gateway,
   pub reason: SkipReason,
-  /// Set by the backend, with `TunnelFailed`, when the native engine cannot
+  /// Set by the backend, with `TunnelFailed`, when its engine cannot
   /// serve this gateway: why, as in [`Failure::unsupported`]. `None`: the
   /// gateway was skipped for another reason, or the backend is from before
   /// gp-protocol 1.8.0.

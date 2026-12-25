@@ -5,10 +5,10 @@ GUI and its privileged backend, [`gpservice`](https://github.com/techneut92/Glob
 for GlobalProtect-compatible VPN setups.
 
 This crate is the single source of truth for every message the two sides
-exchange over the backend's D-Bus system service. Both ends depend on it, so the
-wire format cannot drift silently: snapshot tests pin the serialized shape of
-every type, and a negotiated protocol version turns a real incompatibility into
-a clear "update the GUI" or "update the backend" message.
+exchange over the backend's D-Bus system service or a named pipe. Both ends
+depend on it, so the wire format cannot drift silently: snapshot tests pin the
+serialized shape of every type, and a negotiated protocol version turns a real
+incompatibility into a clear "update the GUI" or "update the backend" message.
 
 It is deliberately dependency-light (serde, zeroize and base64, plus jiff for
 the protocol 5 helpers) so a GUI can depend on it without
@@ -24,6 +24,9 @@ so the protocol contract is public, versioned, and reusable.
   `ConnectAuthRequest` (`Target`, `AuthCredential`, `GatewayMode`,
   `TunnelOptions`), `PromptAnswer`, `Failure` and `FailureKind`,
   `ConnectedInfo` and `TunnelStatistics`, `SessionInfo`, `SavedSignIn`.
+- **`gp_protocol::pipe`**, the envelope of protocol 6 on a named pipe, for a backend
+  on Windows: requests with an id, replies, events, error codes, and a hello in
+  place of the D-Bus properties. Types only: the transport is with its users.
 - **Protocol 5**, frozen in `gp_protocol::v5`: the gp-protocol 1.6.0 types,
   byte-identical on the wire, so a backend can keep serving GP Client 1.6.1.
 

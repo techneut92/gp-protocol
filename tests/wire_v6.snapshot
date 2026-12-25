@@ -35,6 +35,16 @@
   "pin": "S3cr3t-PIN-4711"
 }
 
+## ClientCertificate::SmartCard
+{
+  "kind": "smartCard",
+  "container": "card-key-1",
+  "chain": [
+    "Y2VydGlmaWNhdGU6Y29va2llLUFCQ0RFRg=="
+  ],
+  "pin": "S3cr3t-PIN-4711"
+}
+
 ## ClientCertificate::File
 {
   "kind": "file",

@@ -19,6 +19,9 @@ const NEW_FIELDS: [&str; 5] = ["advisedEngine", "engine", "proxy", "rekey", "uns
 /// The types 1.7.0 does not have. They travel in the new fields only.
 const NEW_TYPES: [&str; 3] = ["ProxyOptions", "TunnelEngine", "TunnelRekey"];
 
+/// A kind of certificate that 1.7.0 refuses. No backend of that time ran on Windows.
+const NEW_KIND: &str = "ClientCertificate::SmartCard";
+
 fn reencode<T: Serialize + DeserializeOwned>(json: &str) -> Result<String, serde_json::Error> {
   serde_json::to_string_pretty(&serde_json::from_str::<T>(json)?)
 }
@@ -195,6 +198,10 @@ fn gp_protocol_1_7_0_reads_every_value_of_this_version() {
       );
       continue;
     };
+    if section.name == NEW_KIND {
+      assert!(read.is_err(), "{NEW_KIND}");
+      continue;
+    }
     let mut written = value(section.json);
     for (field, taken) in take_new_fields(&mut written) {
       if taken.is_null() {
